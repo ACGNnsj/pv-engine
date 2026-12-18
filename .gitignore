@@ -1,0 +1,7 @@
+target/
+renders/
+renders_*/
+*.mp4
+*.mov
+*.bak*
+shaders/.dsh-ops-update-*.lock

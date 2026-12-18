@@ -1,0 +1,154 @@
+{
+ "canvas": {
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "duration": 3
+ },
+ "shots": [
+  {
+   "id": "L",
+   "start": 0,
+   "end": 3,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0,
+       0
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_bg.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        0
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 3,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1,
+        1
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 3,
+       "v": [
+        1.12,
+        1.12
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_fg.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "t": 0.5,
+       "v": [
+        0,
+        -0.004
+       ]
+      },
+      {
+       "t": 1,
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "t": 1.5,
+       "v": [
+        0,
+        -0.004
+       ]
+      },
+      {
+       "t": 2,
+       "v": [
+        0,
+        0
+       ]
+      },
+      {
+       "t": 2.5,
+       "v": [
+        0,
+        -0.004
+       ]
+      },
+      {
+       "t": 3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      1,
+      1
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": []
+  }
+ ]
+}

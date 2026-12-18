@@ -1,0 +1,5846 @@
+{
+ "canvas": {
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "duration": 15.05,
+  "transparent_output": false
+ },
+ "audio": {
+  "path": "/home/acgmn/github/cosmo_desert_snow/audio/sabaku_no_yuki_105s.wav",
+  "fft_size": 2048,
+  "smoothing": 0.75,
+  "start_offset": 72.31
+ },
+ "shots": [
+  {
+   "id": "A1",
+   "start": 0.0,
+   "end": 1.03,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0,
+       0.0
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 1.03,
+      "v": [
+       0.03,
+       0.0
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.04,
+      "ease": "ease_out"
+     },
+     {
+      "t": 1.03,
+      "v": 1.1
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "a_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.1,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        -0.00147,
+        -0.00055
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        1.15366,
+        1.15366
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.12,
+      1.0,
+      0.2
+     ]
+    },
+    {
+     "id": "a_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        -0.00147,
+        -0.00055
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        1.15366,
+        1.15366
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.32,
+      1.0,
+      0.65
+     ]
+    },
+    {
+     "id": "a_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        -0.00641,
+        -0.00256
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A1_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_あなたが.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.07,
+        0,
+        0.03
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.26,
+       "v": [
+        1.0,
+        0.07,
+        0,
+        0.03
+       ]
+      }
+     ]
+    },
+    {
+     "id": "a_boy",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.82,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        0.0,
+        -0.00228
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "a_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        0.0,
+        -0.00228
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        15.0,
+        0.55,
+        0.3
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        0.0515,
+        15.42917,
+        0.67875,
+        0.36438
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.45,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.1,
+        10.0,
+        2.0,
+        0.28
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 1.03,
+       "v": [
+        1.22875,
+        10.0,
+        2.0,
+        0.35081
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.16,
+      0.05,
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "start": 1.03,
+   "end": 1.96,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.2058,
+       0.4464
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.93,
+      "v": [
+       0.2247,
+       0.4363
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.55,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.93,
+      "v": 1.68
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "a_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.1,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00147,
+        -0.00055
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        -0.00424,
+        -0.00159
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15366,
+        1.15366
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        1.1606,
+        1.1606
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.12,
+      1.0,
+      0.2
+     ]
+    },
+    {
+     "id": "a_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00147,
+        -0.00055
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        -0.00424,
+        -0.00159
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15366,
+        1.15366
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        1.1606,
+        1.1606
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.32,
+      1.0,
+      0.65
+     ]
+    },
+    {
+     "id": "a_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00641,
+        -0.00256
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        -0.01854,
+        -0.00742
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A2_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_あなたが.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      0,
+      0
+     ],
+     "scale": [
+      1.0,
+      1.0
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      1.0,
+      0.07,
+      0,
+      0.03
+     ]
+    },
+    {
+     "id": "a_boy",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.82,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00228
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.855,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        0.0,
+        -0.00398
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "a_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00228
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.855,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        0.0,
+        -0.00398
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0515,
+        15.42917,
+        0.67875,
+        0.36438
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        0.098,
+        15.81667,
+        0.795,
+        0.4225
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.45,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.22875,
+        10.0,
+        2.0,
+        0.35081
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        1.345,
+        10.0,
+        2.0,
+        0.41475
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.16,
+      0.05,
+      0.3
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.09
+   }
+  },
+  {
+   "id": "A3",
+   "start": 1.96,
+   "end": 2.9,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       -0.1433,
+       0.2263
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.94,
+      "v": [
+       -0.1591,
+       0.2208
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.45,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.94,
+      "v": 1.58
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "a_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.1,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00424,
+        -0.00159
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.00692,
+        -0.00259
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.1606,
+        1.1606
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.1673,
+        1.1673
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.12,
+      1.0,
+      0.2
+     ]
+    },
+    {
+     "id": "a_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00424,
+        -0.00159
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.00692,
+        -0.00259
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.1606,
+        1.1606
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.1673,
+        1.1673
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.32,
+      1.0,
+      0.65
+     ]
+    },
+    {
+     "id": "a_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.01854,
+        -0.00742
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.03027,
+        -0.01211
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A3_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_欲しいと.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.07,
+        0,
+        0.2
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.26,
+       "v": [
+        1.0,
+        0.07,
+        0,
+        0.2
+       ]
+      }
+     ]
+    },
+    {
+     "id": "a_boy",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.82,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00398
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.0,
+        -0.00177
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "a_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00398
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.0,
+        -0.00177
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.098,
+        15.81667,
+        0.795,
+        0.4225
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.44,
+       "v": [
+        0.12,
+        16.0,
+        0.85,
+        0.45
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.1565,
+        16.72993,
+        0.94124,
+        0.4865
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.45,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.345,
+        10.0,
+        2.0,
+        0.41475
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.4625,
+        10.0,
+        2.0,
+        0.47937
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.16,
+      0.05,
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "start": 2.9,
+   "end": 3.77,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.1928,
+       0.4464
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.87,
+      "v": [
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.5,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.87,
+      "v": 1.04
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "a_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.1,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00692,
+        -0.00259
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        -0.008,
+        -0.003
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.1673,
+        1.1673
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        1.17,
+        1.17
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.12,
+      1.0,
+      0.2
+     ]
+    },
+    {
+     "id": "a_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "shader": "bg_air.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00692,
+        -0.00259
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        -0.008,
+        -0.003
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.1673,
+        1.1673
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        1.17,
+        1.17
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0.62,
+      0.32,
+      1.0,
+      0.65
+     ]
+    },
+    {
+     "id": "a_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.8,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.03027,
+        -0.01211
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        -0.035,
+        -0.014
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A4_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_欲しいと.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      0,
+      0
+     ],
+     "scale": [
+      1.0,
+      1.0
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      1.0,
+      0.07,
+      0,
+      0.2
+     ]
+    },
+    {
+     "id": "a_boy",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.82,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00177
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "a_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00177
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.1565,
+        16.72993,
+        0.94124,
+        0.4865
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        0.22,
+        18.0,
+        1.1,
+        0.55
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.45,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.4625,
+        10.0,
+        2.0,
+        0.47937
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.5,
+        10.0,
+        2.0,
+        0.5
+       ]
+      },
+      {
+       "t": 0.87,
+       "v": [
+        2.4,
+        9.0,
+        2.0,
+        0.82
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.16,
+      0.05,
+      0.3
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "wipe",
+    "dur": 0.16
+   }
+  },
+  {
+   "id": "B1",
+   "start": 3.77,
+   "end": 4.71,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.268,
+       0.1637
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.94,
+      "v": [
+       0.2964,
+       0.1664
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.18,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.94,
+      "v": 1.42
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "b_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_dissolve_sky.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        1.168,
+        1.168
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.1,
+     "params": [
+      0.64,
+      0.1,
+      1.0,
+      0.18
+     ]
+    },
+    {
+     "id": "b_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_dissolve_dune.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        1.168,
+        1.168
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.78,
+     "params": [
+      0.64,
+      0.3,
+      1.0,
+      0.6
+     ]
+    },
+    {
+     "id": "b_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sand.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.8
+    },
+    {
+     "id": "B1_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_叫べば.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.07,
+        0,
+        0.03
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.26,
+       "v": [
+        1.0,
+        0.07,
+        0,
+        0.03
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.464,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.2,
+        14.0,
+        0.35,
+        0.25
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.225,
+        14.0,
+        0.3125,
+        0.225
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.34,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.9,
+        12.0,
+        2.0,
+        0.2
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.9,
+        12.0,
+        2.0,
+        0.2
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.14,
+      0.05,
+      0.32
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.12
+   }
+  },
+  {
+   "id": "B2",
+   "start": 4.71,
+   "end": 5.65,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0,
+       0.3989
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.94,
+      "v": [
+       0.0,
+       0.303
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.45,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.94,
+      "v": 1.25
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "b1_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_sky.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        1.168,
+        1.168
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        -0.006,
+        -0.002
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.1,
+     "params": [
+      0.64,
+      0.1,
+      1.0,
+      0.18
+     ]
+    },
+    {
+     "id": "b1_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_dune.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        1.168,
+        1.168
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        -0.006,
+        -0.002
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.78,
+     "params": [
+      0.64,
+      0.3,
+      1.0,
+      0.6
+     ]
+    },
+    {
+     "id": "b1_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_sand.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        -0.03,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.8
+    },
+    {
+     "id": "B2_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_叫べば.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      0,
+      0
+     ],
+     "scale": [
+      1.0,
+      1.0
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      1.0,
+      0.07,
+      0,
+      0.03
+     ]
+    },
+    {
+     "id": "b1_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.464,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.928,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.225,
+        14.0,
+        0.3125,
+        0.225
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.25,
+        14.0,
+        0.275,
+        0.2
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.34,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.9,
+        12.0,
+        2.0,
+        0.2
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        0.9,
+        12.0,
+        2.0,
+        0.2
+       ]
+      },
+      {
+       "t": 0.94,
+       "v": [
+        4.5,
+        7.0,
+        1.0,
+        1.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.14,
+      0.05,
+      0.32
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "slide",
+    "dur": 0.16
+   }
+  },
+  {
+   "id": "B3",
+   "start": 5.65,
+   "end": 6.6,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       -0.1094,
+       0.3462
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.95,
+      "v": [
+       -0.1162,
+       0.3663
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.3,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.95,
+      "v": 1.6
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "b2_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_sky.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.168,
+        1.168
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.006,
+        -0.002
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.1,
+     "params": [
+      0.64,
+      0.1,
+      1.0,
+      0.18
+     ]
+    },
+    {
+     "id": "b2_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_dune.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        1.168,
+        1.168
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.006,
+        -0.002
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.78,
+     "params": [
+      0.64,
+      0.3,
+      1.0,
+      0.6
+     ]
+    },
+    {
+     "id": "b2_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_sand.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        -0.03,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.8
+    },
+    {
+     "id": "B3_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_この心は.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.06,
+        0,
+        0.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.24,
+       "v": [
+        1.0,
+        0.06,
+        0,
+        0.05
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b2_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.47,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.94,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.25,
+        14.0,
+        0.275,
+        0.2
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.95,
+       "v": [
+        0.27527,
+        14.0,
+        0.2371,
+        0.17473
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.34,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        4.5,
+        7.0,
+        1.0,
+        1.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.24,
+       "v": [
+        2.2,
+        9.0,
+        2.0,
+        0.48
+       ]
+      },
+      {
+       "t": 0.95,
+       "v": [
+        1.72378,
+        10.29878,
+        2.0,
+        0.38476
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.14,
+      0.05,
+      0.32
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.1
+   }
+  },
+  {
+   "id": "B4",
+   "start": 6.6,
+   "end": 7.53,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.2713,
+       0.1671
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.93,
+      "v": [
+       0.2585,
+       0.1654
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.5,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.93,
+      "v": 1.32
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "b3_sky",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sky.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15001,
+        1.15001
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.918,
+       "v": [
+        1.168,
+        1.168
+       ]
+      },
+      {
+       "t": 0.93,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.918,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      },
+      {
+       "t": 0.93,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.1,
+     "params": [
+      0.64,
+      0.1,
+      1.0,
+      0.18
+     ]
+    },
+    {
+     "id": "b3_dune",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_dune.png",
+     "shader": "bg_air.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15001,
+        1.15001
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.918,
+       "v": [
+        1.168,
+        1.168
+       ]
+      },
+      {
+       "t": 0.93,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.918,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      },
+      {
+       "t": 0.93,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.78,
+     "params": [
+      0.64,
+      0.3,
+      1.0,
+      0.6
+     ]
+    },
+    {
+     "id": "b3_sand",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sand.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00064,
+        -0.00026
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.918,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      },
+      {
+       "t": 0.93,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.8
+    },
+    {
+     "id": "B4_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_この心は.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      0,
+      0
+     ],
+     "scale": [
+      1.0,
+      1.0
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      1.0,
+      0.06,
+      0,
+      0.05
+     ]
+    },
+    {
+     "id": "b3_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -1e-05
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.454,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.918,
+       "v": [
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t": 0.93,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.27527,
+        14.0,
+        0.2371,
+        0.17473
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        0.3,
+        14.0,
+        0.2,
+        0.15
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.34,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.72378,
+        10.29878,
+        2.0,
+        0.38476
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.93,
+       "v": [
+        1.1,
+        12.0,
+        2.0,
+        0.26
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.2,
+      1.14,
+      0.05,
+      0.32
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C1a",
+   "start": 7.53,
+   "end": 8.52,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.03,
+       -0.015
+      ],
+      "ease": "ease_in_out"
+     },
+     {
+      "t": 0.99,
+      "v": [
+       0.0,
+       -0.03
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.02,
+      "ease": "ease_in_out"
+     },
+     {
+      "t": 0.99,
+      "v": 1.35
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "c1_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_bg.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.2,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        -0.00544,
+        -0.00218
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "c1_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_fx.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.55,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        -0.01632,
+        -0.00653
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "C1a_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_砂漠を.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.07,
+        0,
+        0.33
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        0.07,
+        0,
+        0.33
+       ]
+      }
+     ]
+    },
+    {
+     "id": "c1_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_char.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        0.0,
+        -0.00326
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        30.0,
+        0.9,
+        0.22,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        30.0,
+        1.00588,
+        0.35765,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.0,
+        14.0,
+        3.0,
+        0.3
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        1.0,
+        14.0,
+        3.0,
+        0.34235
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.08,
+      -0.02,
+      0.3
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "slide",
+    "dur": 0.18
+   }
+  },
+  {
+   "id": "C1b",
+   "start": 8.52,
+   "end": 9.4,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       -0.33,
+       0.05
+      ],
+      "ease": "ease_in_out"
+     },
+     {
+      "t": 0.88,
+      "v": [
+       0.25,
+       0.02
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.28,
+      "ease": "ease_in_out"
+     },
+     {
+      "t": 0.88,
+      "v": 1.28
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "c1_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_bg.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.2,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00544,
+        -0.00218
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.88,
+       "v": [
+        -0.01,
+        -0.004
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "c1_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_fx.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.55,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.01632,
+        -0.00653
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.88,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "C1b_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_白く.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.08,
+        0,
+        0.33
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.28,
+       "v": [
+        1.0,
+        0.08,
+        0,
+        0.33
+       ]
+      }
+     ]
+    },
+    {
+     "id": "c1_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_char.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00326
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.88,
+       "v": [
+        0.0,
+        -0.006
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        30.0,
+        1.00588,
+        0.35765,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.88,
+       "v": [
+        30.0,
+        1.1,
+        0.48,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.0,
+        14.0,
+        3.0,
+        0.34235
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.88,
+       "v": [
+        1.0,
+        14.0,
+        3.0,
+        0.38
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.08,
+      -0.02,
+      0.3
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.08
+   }
+  },
+  {
+   "id": "C2a",
+   "start": 9.4,
+   "end": 10.4,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0,
+       0.0
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 1.0,
+      "v": [
+       -0.12,
+       0.03
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.04,
+      "ease": "ease_out"
+     },
+     {
+      "t": 1.0,
+      "v": 1.22
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "c2_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_bg.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.2,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.0,
+       "v": [
+        -0.00552,
+        -0.00221
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "c2_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_fx.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.55,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.0,
+       "v": [
+        -0.01656,
+        -0.00662
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "C2a_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_雪に.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.07,
+        0,
+        0.64
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.28,
+       "v": [
+        1.0,
+        0.07,
+        0,
+        0.64
+       ]
+      }
+     ]
+    },
+    {
+     "id": "c2_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_char.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 1.0,
+       "v": [
+        0.0,
+        -0.00331
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": false,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        9.0,
+        0.18,
+        0.05,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 1.0,
+       "v": [
+        9.0,
+        0.20139,
+        0.0607,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.6,
+        16.0,
+        4.0,
+        0.1
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 1.0,
+       "v": [
+        0.6,
+        16.0,
+        4.0,
+        0.1107
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.02,
+      -0.03,
+      0.42
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "cross",
+    "dur": 0.22
+   }
+  },
+  {
+   "id": "C2b",
+   "start": 10.4,
+   "end": 11.27,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.1,
+       0.02
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.87,
+      "v": [
+       0.16,
+       -0.03
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.25,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.87,
+      "v": 1.42
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "c2_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_bg.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.2,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00552,
+        -0.00221
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        -0.01,
+        -0.004
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "c2_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_fx.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 0.55,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.01656,
+        -0.00662
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "C2b_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_染める.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.06,
+        0,
+        0.62
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.28,
+       "v": [
+        1.0,
+        0.06,
+        0,
+        0.62
+       ]
+      }
+     ]
+    },
+    {
+     "id": "c2_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_char.png",
+     "shader": "layer_blend.wgsl",
+     "parallax": 1.12,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00331
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        0.0,
+        -0.006
+       ]
+      }
+     ],
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": false,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        9.0,
+        0.20139,
+        0.0607,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        9.0,
+        0.22,
+        0.07,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.6,
+        16.0,
+        4.0,
+        0.1107
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.87,
+       "v": [
+        0.6,
+        16.0,
+        4.0,
+        0.12
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.02,
+      -0.03,
+      0.42
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "wipe",
+    "dur": 0.14
+   }
+  },
+  {
+   "id": "D1",
+   "start": 11.27,
+   "end": 11.8,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0536,
+       0.3304
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.53,
+      "v": [
+       0.0536,
+       0.3346
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.3,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.53,
+      "v": 1.52
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "d1_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_bg.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.2
+    },
+    {
+     "id": "d1_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_fx.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.55
+    },
+    {
+     "id": "D1_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_から.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.07,
+        0,
+        0.04
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.22,
+       "v": [
+        1.0,
+        0.07,
+        0,
+        0.04
+       ]
+      }
+     ]
+    },
+    {
+     "id": "d1_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.55,
+        13.0,
+        0.35,
+        0.2
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.53,
+       "v": [
+        0.6131,
+        13.0,
+        0.33598,
+        0.18878
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        34.0,
+        1.2,
+        0.5,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.53,
+       "v": [
+        34.0,
+        1.23975,
+        0.5477,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "pendant_glow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.495,
+        0.575,
+        0.032,
+        0.55
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.53,
+       "v": [
+        0.495,
+        0.575,
+        0.03423,
+        0.66158
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.38,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.2,
+        13.0,
+        2.0,
+        0.34
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.53,
+       "v": [
+        1.22804,
+        13.0,
+        2.0,
+        0.35402
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.16,
+      0.06,
+      0.4
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.12
+   }
+  },
+  {
+   "id": "D2",
+   "start": 11.8,
+   "end": 12.25,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0949,
+       0.3313
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.45,
+      "v": [
+       0.0924,
+       0.3329
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.65,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.45,
+      "v": 1.75
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "d1_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_bg.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.2
+    },
+    {
+     "id": "d1_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_fx.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.55
+    },
+    {
+     "id": "D2_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_から.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      0,
+      0
+     ],
+     "scale": [
+      1.0,
+      1.0
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      1.0,
+      0.07,
+      0,
+      0.04
+     ]
+    },
+    {
+     "id": "d1_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.6131,
+        13.0,
+        0.33598,
+        0.18878
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.45,
+       "v": [
+        0.66667,
+        13.0,
+        0.32407,
+        0.17926
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        34.0,
+        1.23975,
+        0.5477,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.45,
+       "v": [
+        34.0,
+        1.2735,
+        0.5882,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "pendant_glow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.495,
+        0.575,
+        0.03423,
+        0.66158
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.45,
+       "v": [
+        0.495,
+        0.575,
+        0.03613,
+        0.75632
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.38,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.22804,
+        13.0,
+        2.0,
+        0.35402
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.45,
+       "v": [
+        1.25185,
+        13.0,
+        2.0,
+        0.36593
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.16,
+      0.06,
+      0.4
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.08
+   }
+  },
+  {
+   "id": "D3",
+   "start": 12.25,
+   "end": 13.16,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       -0.0213,
+       0.3457
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.91,
+      "v": [
+       -0.1392,
+       0.3571
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.5,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.91,
+      "v": 1.35
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "d2_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid2_bg.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.1501,
+        1.1501
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        1.168,
+        1.168
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -3e-05,
+        -1e-05
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        -0.006,
+        -0.002
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.2
+    },
+    {
+     "id": "d2_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid2_fx.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00016,
+        -6e-05
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        -0.03,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.55
+    },
+    {
+     "id": "D3_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_雪に染めるから.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.06,
+        0,
+        0.15
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        0.06,
+        0,
+        0.15
+       ]
+      }
+     ]
+    },
+    {
+     "id": "d2_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid2_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -8e-05
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.424,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.66667,
+        13.0,
+        0.32407,
+        0.17926
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        0.775,
+        13.0,
+        0.3,
+        0.16
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        34.0,
+        1.2735,
+        0.5882,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        34.0,
+        1.34175,
+        0.6701,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "pendant_glow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.495,
+        0.575,
+        0.03613,
+        0.75632
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        0.495,
+        0.575,
+        0.03996,
+        0.94789
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.38,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.25185,
+        13.0,
+        2.0,
+        0.36593
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.91,
+       "v": [
+        1.3,
+        13.0,
+        2.0,
+        0.39
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.16,
+      0.06,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D4",
+   "start": 13.16,
+   "end": 14.15,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0179,
+       0.2813
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.99,
+      "v": [
+       0.0179,
+       0.285
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.3,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.99,
+      "v": 1.42
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "d_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_bg.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.15,
+        1.15
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        1.1598,
+        1.1598
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        -0.00327,
+        -0.00109
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.2
+    },
+    {
+     "id": "d_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_fx.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        -0.01633,
+        -0.00653
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.55
+    },
+    {
+     "id": "D4_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_雪に染めるから_v.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.05,
+        1,
+        0.085
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.34,
+       "v": [
+        1.0,
+        0.05,
+        1,
+        0.085
+       ]
+      }
+     ]
+    },
+    {
+     "id": "d_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.934,
+       "v": [
+        0.0,
+        -0.004
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        0.0,
+        -0.00396
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.775,
+        13.0,
+        0.3,
+        0.16
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        0.89286,
+        13.0,
+        0.27381,
+        0.13905
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        34.0,
+        1.34175,
+        0.6701,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.11,
+       "v": [
+        34.0,
+        1.35,
+        0.68,
+        0.0
+       ]
+      },
+      {
+       "t": 0.99,
+       "v": [
+        34.0,
+        1.42416,
+        0.73933,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "pendant_glow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.495,
+        0.575,
+        0.03996,
+        0.94789
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.01,
+       "v": [
+        0.495,
+        0.575,
+        0.04,
+        0.95
+       ]
+      },
+      {
+       "t": 0.99,
+       "v": [
+        0.495,
+        0.575,
+        0.04417,
+        1.13245
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.38,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.3,
+        13.0,
+        2.0,
+        0.39
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.99,
+       "v": [
+        1.35238,
+        13.0,
+        2.0,
+        0.41619
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.16,
+      0.06,
+      0.4
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.12
+   }
+  },
+  {
+   "id": "D5",
+   "start": 14.15,
+   "end": 15.05,
+   "camera": {
+    "offset": [
+     {
+      "t": 0,
+      "v": [
+       0.0308,
+       0.3085
+      ],
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.9,
+      "v": [
+       0.0179,
+       0.3093
+      ]
+     }
+    ],
+    "zoom": [
+     {
+      "t": 0,
+      "v": 1.34,
+      "ease": "ease_out"
+     },
+     {
+      "t": 0.9,
+      "v": 1.42
+     }
+    ]
+   },
+   "layers": [
+    {
+     "id": "d_bg",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_bg.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.1598,
+        1.1598
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        1.168,
+        1.168
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        1.168,
+        1.168
+       ]
+      }
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.00327,
+        -0.00109
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        -0.006,
+        -0.002
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        -0.006,
+        -0.002
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.2
+    },
+    {
+     "id": "d_fx",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_fx.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        -0.01633,
+        -0.00653
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        -0.03,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        -0.03,
+        -0.012
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 0.55
+    },
+    {
+     "id": "D5_text",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_d5_title.png",
+     "shader": "text_reveal.wgsl",
+     "parallax": 0.0,
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        -0.012
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        0,
+        0
+       ]
+      }
+     ],
+     "scale": [
+      {
+       "t": 0,
+       "v": [
+        1.05,
+        1.05
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.3,
+       "v": [
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "opacity": 1,
+     "blend": "normal",
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        0.05,
+        1,
+        0.08
+       ],
+       "ease": "ease_out"
+      },
+      {
+       "t": 0.45,
+       "v": [
+        1.0,
+        0.05,
+        1,
+        0.08
+       ]
+      }
+     ]
+    },
+    {
+     "id": "d_char",
+     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_char.png",
+     "shader": "layer_blend.wgsl",
+     "opacity": 1,
+     "scale": [
+      1.15,
+      1.15
+     ],
+     "pos": [
+      {
+       "t": 0,
+       "v": [
+        0.0,
+        -0.00396
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.888,
+       "v": [
+        0.0,
+        0.0
+       ],
+       "ease": "ease_in_out"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "rotation": 0,
+     "blend": "normal",
+     "parallax": 1.12
+    }
+   ],
+   "post_effects": [
+    {
+     "shader": "sand_to_snow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.89286,
+        13.0,
+        0.27381,
+        0.13905
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        1.0,
+        13.0,
+        0.25,
+        0.12
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "snow_fall.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        34.0,
+        1.42416,
+        0.73933,
+        0.0
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        34.0,
+        1.5,
+        0.8,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "pendant_glow.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        0.495,
+        0.575,
+        0.04417,
+        1.13245
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        0.495,
+        0.575,
+        0.048,
+        1.3
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "fg_dust.wgsl",
+     "enabled": true,
+     "params": [
+      0.38,
+      1.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "camera_breath.wgsl",
+     "enabled": true,
+     "params": [
+      0.0016,
+      0.0012,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "shader": "boil_lines.wgsl",
+     "enabled": true,
+     "params": [
+      {
+       "t": 0,
+       "v": [
+        1.35238,
+        13.0,
+        2.0,
+        0.41619
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 0.9,
+       "v": [
+        1.4,
+        13.0,
+        2.0,
+        0.44
+       ]
+      }
+     ]
+    },
+    {
+     "shader": "grade.wgsl",
+     "enabled": true,
+     "params": [
+      1.22,
+      1.16,
+      0.06,
+      0.4
+     ]
+    }
+   ],
+   "transition": {
+    "kind": "flash",
+    "dur": 0.1
+   }
+  }
+ ]
+}

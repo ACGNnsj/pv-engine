@@ -1,0 +1,5 @@
+{
+  "canvas": {"width": 1920, "height": 1080, "fps": 24, "duration": 5.0, "transparent_output": false},
+  "shots": [{ "id": "M1", "start": 0.0, "end": 5.0, "camera": {"offset": [0.0, 0.0], "zoom": 1.0},
+    "layers": [{"id": "grad", "texture": null, "shader": "gradient.wgsl", "parallax": 1.0, "pos": [0.0, 0.0], "scale": [1.0, 1.0], "rotation": 0.0, "opacity": 1.0, "blend": "normal", "params": [0.0, 0.0, 0.0, 0.0]}] }]
+}

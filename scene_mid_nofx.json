@@ -1,0 +1,650 @@
+{
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "duration": 15.05,
+    "transparent_output": false
+  },
+  "audio": {
+    "path": "/home/acgmn/github/cosmo_desert_snow/audio/sabaku_no_yuki_105s.wav",
+    "fft_size": 2048,
+    "smoothing": 0.75,
+    "start_offset": 72.31
+  },
+  "shots": [
+    {
+      "id": "A",
+      "start": 0,
+      "end": 3.77,
+      "camera": {
+        "offset": [
+          {
+            "t": 0,
+            "v": [
+              0,
+              0
+            ],
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": [
+              0.03,
+              0.01
+            ]
+          }
+        ],
+        "zoom": [
+          {
+            "t": 0,
+            "v": 1,
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": 1.12
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "a",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9A_finalblow_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "parallax": 1,
+          "pos": [
+            0,
+            0
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "rotation": 0,
+          "opacity": 1,
+          "blend": "normal",
+          "params": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "post_effects": [
+        {
+          "shader": "magic_eye.wgsl",
+          "enabled": true,
+          "params": [
+            0.55,
+            0.45,
+            0.22,
+            0.85
+          ]
+        },
+        {
+          "shader": "boil_lines.wgsl",
+          "enabled": false,
+          "params": [
+            1.6,
+            14,
+            2,
+            0.55
+          ]
+        },
+        {
+          "shader": "snow_fall.wgsl",
+          "enabled": false,
+          "params": [
+            28,
+            1,
+            0.35,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "start": 3.77,
+      "end": 7.53,
+      "camera": {
+        "offset": [
+          {
+            "t": 0,
+            "v": [
+              0,
+              0
+            ],
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": [
+              0,
+              0
+            ]
+          }
+        ],
+        "zoom": [
+          {
+            "t": 0,
+            "v": 1.08,
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": 1
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "b",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9B3_dissolve_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 0,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 0.928,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 0.94,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.76,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        },
+        {
+          "id": "b1",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9B_mid1_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 0.94,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 1.868,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 1.88,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.76,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        },
+        {
+          "id": "b2",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9B_mid2_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 1.88,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 2.808,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 2.82,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.76,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        },
+        {
+          "id": "b3",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9B3_dissolve_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 2.82,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 3.748,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 3.76,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.76,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        }
+      ],
+      "post_effects": [
+        {
+          "shader": "boil_lines.wgsl",
+          "enabled": false,
+          "params": [
+            2.2,
+            12,
+            2,
+            0.8
+          ]
+        },
+        {
+          "shader": "snow_fall.wgsl",
+          "enabled": false,
+          "params": [
+            28,
+            1,
+            0.55,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "start": 7.53,
+      "end": 9.4,
+      "camera": {
+        "offset": [
+          {
+            "t": 0,
+            "v": [
+              -0.05,
+              0
+            ],
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": [
+              0.05,
+              0
+            ]
+          }
+        ],
+        "zoom": [
+          {
+            "t": 0,
+            "v": 1.12,
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": 1
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "c1",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9C2_street_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "parallax": 1,
+          "pos": [
+            0,
+            0
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "rotation": 0,
+          "opacity": 1,
+          "blend": "normal",
+          "params": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "post_effects": [
+        {
+          "shader": "boil_lines.wgsl",
+          "enabled": false,
+          "params": [
+            1.4,
+            16,
+            2,
+            0.45
+          ]
+        },
+        {
+          "shader": "snow_fall.wgsl",
+          "enabled": false,
+          "params": [
+            28,
+            1,
+            0.55,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "start": 9.4,
+      "end": 11.27,
+      "camera": {
+        "offset": [
+          {
+            "t": 0,
+            "v": [
+              0,
+              0
+            ],
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": [
+              0.02,
+              0
+            ]
+          }
+        ],
+        "zoom": [
+          {
+            "t": 0,
+            "v": 1.06,
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": 1
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "c2",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9C_room_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "parallax": 1,
+          "pos": [
+            0,
+            0
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "rotation": 0,
+          "opacity": 1,
+          "blend": "normal",
+          "params": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "post_effects": [
+        {
+          "shader": "boil_lines.wgsl",
+          "enabled": false,
+          "params": [
+            1.4,
+            16,
+            2,
+            0.45
+          ]
+        },
+        {
+          "shader": "snow_fall.wgsl",
+          "enabled": false,
+          "params": [
+            28,
+            1,
+            0.55,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "start": 11.27,
+      "end": 15.05,
+      "camera": {
+        "offset": [
+          {
+            "t": 0,
+            "v": [
+              0,
+              0
+            ],
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": [
+              0,
+              0.02
+            ]
+          }
+        ],
+        "zoom": [
+          {
+            "t": 0,
+            "v": 1.18,
+            "ease": "ease_out"
+          },
+          {
+            "t": 99,
+            "v": 1.02
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "d1",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9D_mid1_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 0,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 0.928,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 0.94,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.78,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        },
+        {
+          "id": "d2",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9D_mid2_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 0.94,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 1.868,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 1.88,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.78,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        },
+        {
+          "id": "d",
+          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9D_stepout_00001_.png",
+          "shader": "layer_blend.wgsl",
+          "opacity": [
+            {
+              "t": 1.88,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 3.768,
+              "v": 1,
+              "ease": "linear"
+            },
+            {
+              "t": 3.78,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 3.78,
+              "v": 0
+            }
+          ],
+          "scale": [
+            1.15,
+            1.15
+          ],
+          "pos": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "blend": "normal",
+          "parallax": 1
+        }
+      ],
+      "post_effects": [
+        {
+          "shader": "boil_lines.wgsl",
+          "enabled": false,
+          "params": [
+            1.8,
+            13,
+            2,
+            0.6
+          ]
+        },
+        {
+          "shader": "snow_fall.wgsl",
+          "enabled": false,
+          "params": [
+            28,
+            1,
+            0.55,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}
