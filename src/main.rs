@@ -105,6 +105,42 @@ pub(crate) fn build_frame_uniforms(
     }
 }
 
+fn first_frame_at_or_after(t: f32, fps: f32, total: usize) -> usize {
+    let mut lo = 0;
+    let mut hi = total;
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if mid as f32 / fps < t {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
+}
+
+fn frame_range(
+    start_sec: f32,
+    end_sec: f32,
+    fps: f32,
+    total: usize,
+    shot_range: bool,
+) -> anyhow::Result<std::ops::Range<usize>> {
+    let start_frame = if shot_range {
+        first_frame_at_or_after(start_sec, fps, total)
+    } else {
+        (start_sec * fps).round() as usize
+    };
+    let end_frame = if shot_range {
+        first_frame_at_or_after(end_sec, fps, total)
+    } else {
+        ((end_sec * fps).round() as usize).min(total)
+    };
+    anyhow::ensure!(start_frame < total, "render start frame {start_frame} is outside scene ({total} frames)");
+    anyhow::ensure!(end_frame > start_frame, "render range contains no frames ({start_frame}..{end_frame})");
+    Ok(start_frame..end_frame)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn render(scene_path: &str, only_frame: Option<u32>, start_sec: Option<f32>, end_sec: Option<f32>, shot_filter: Option<&str>, out_arg: Option<String>, transparent_flag: bool, out_dir: &str, assets_dir: Option<&str>, codec: &str, crf: u8, preset: &str) -> anyhow::Result<()> {
     let scene = spec::load_scene(scene_path)?;
@@ -116,10 +152,13 @@ fn render(scene_path: &str, only_frame: Option<u32>, start_sec: Option<f32>, end
     let shader_dir = find_shader_dir(&base, assets_dir);
     let transparent = scene.canvas.transparent_output || transparent_flag;
     let mut eng = gpu::init(scene.canvas.width, scene.canvas.height, &shader_dir)?;
+    eng.set_audio_features(&feats);
     let mut tex_cache: HashMap<String, (wgpu::TextureView, f32)> = HashMap::new();
 
     if let Some(f) = only_frame {
-        let bytes = render_one(&mut eng, &scene, &asset_base, f as usize, &feats, transparent, &mut tex_cache)?;
+        let frame = f as usize;
+        anyhow::ensure!(frame < total, "frame {f} is outside scene ({total} frames)");
+        let bytes = render_one(&mut eng, &scene, &asset_base, frame, &feats, transparent, &mut tex_cache)?;
         let out = out_arg.unwrap_or_else(|| format!("{out_dir}/check_{f}.png"));
         if let Some(parent) = std::path::Path::new(&out).parent() { if !parent.as_os_str().is_empty() { std::fs::create_dir_all(parent)?; } }
         let img = image::RgbaImage::from_raw(scene.canvas.width, scene.canvas.height, bytes).context("frame size mismatch")?;
@@ -139,11 +178,16 @@ fn render(scene_path: &str, only_frame: Option<u32>, start_sec: Option<f32>, end
     }
 
     // 确定导出区间（--shot 优先，其次 --start/--end，默认整片）
-    let (range_start, range_end) = if let Some(sid) = shot_filter {
-        let s = resolved_shots
+    let selected_shot = if let Some(sid) = shot_filter {
+        Some(resolved_shots
             .iter()
-            .find(|s| s.id == sid)
-            .ok_or_else(|| anyhow::anyhow!("shot '{sid}' not found"))?;
+            .position(|s| s.id == sid)
+            .ok_or_else(|| anyhow::anyhow!("shot '{sid}' not found"))?)
+    } else {
+        None
+    };
+    let (range_start, range_end) = if let Some(idx) = selected_shot {
+        let s = &resolved_shots[idx];
         (s.start, s.end)
     } else {
         (
@@ -152,8 +196,9 @@ fn render(scene_path: &str, only_frame: Option<u32>, start_sec: Option<f32>, end
         )
     };
     anyhow::ensure!(range_end > range_start, "empty render range: {range_start}..{range_end}");
-    let start_frame = (range_start * fps).round() as usize;
-    let end_frame = ((range_end * fps).round() as usize).min(total).max(start_frame + 1);
+    let frame_range = frame_range(range_start, range_end, fps, total, selected_shot.is_some())?;
+    let start_frame = frame_range.start;
+    let end_frame = frame_range.end;
     let render_count = end_frame - start_frame;
     let render_dur = render_count as f32 / fps;
 
@@ -172,7 +217,7 @@ fn render(scene_path: &str, only_frame: Option<u32>, start_sec: Option<f32>, end
     // 若起始帧落在某镜头的转场区间内，先捕获上一镜头尾帧 HDR
     if start_frame > 0 {
         let t0_sec = start_frame as f32 / fps;
-        let idx = resolved_shots.iter().position(|s| t0_sec >= s.start && t0_sec < s.end).unwrap_or(resolved_shots.len() - 1);
+        let idx = selected_shot.unwrap_or_else(|| resolved_shots.iter().position(|s| t0_sec >= s.start && t0_sec < s.end).unwrap_or(resolved_shots.len() - 1));
         let shot = &resolved_shots[idx];
         let shot_t = (t0_sec - shot.start).max(0.0);
         if idx > 0 && shot.transition.as_ref().is_some_and(|tr| tr.dur > 0.0 && shot_t < tr.dur) {
@@ -207,7 +252,7 @@ fn render(scene_path: &str, only_frame: Option<u32>, start_sec: Option<f32>, end
     let t0 = Instant::now();
     for (i, f) in (start_frame..end_frame).enumerate() {
         let t = f as f32 / fps;
-        let idx = resolved_shots.iter().position(|s| t >= s.start && t < s.end).unwrap_or(resolved_shots.len() - 1);
+        let idx = selected_shot.unwrap_or_else(|| resolved_shots.iter().position(|s| t >= s.start && t < s.end).unwrap_or(resolved_shots.len() - 1));
         let shot = &resolved_shots[idx];
         let shot_t = (t - shot.start).max(0.0);
         let fu = build_frame_uniforms(&scene, shot, t, shot_t, &feats, f, transparent);
@@ -282,4 +327,30 @@ fn render_one(eng: &mut gpu::Engine, scene: &spec::Scene, base: &str, frame: usi
         return render_shot_bytes(eng, scene, base, shot, t, shot_t, feats, frame, transparent, tex_cache, Some((kind, u)));
     }
     render_shot_bytes(eng, scene, base, shot, t, shot_t, feats, frame, transparent, tex_cache, None)
+}
+
+#[cfg(test)]
+mod render_range_tests {
+    use super::frame_range;
+
+    #[test]
+    fn shot_range_uses_frames_inside_half_open_shot_bounds() {
+        assert_eq!(frame_range(0.0, 0.06, 24.0, 10, true).unwrap(), 0..2);
+        assert_eq!(frame_range(0.06, 0.10, 24.0, 10, true).unwrap(), 2..3);
+    }
+
+    #[test]
+    fn full_movie_range_keeps_all_discrete_frames() {
+        assert_eq!(frame_range(0.0, 1.0, 24.0, 24, false).unwrap(), 0..24);
+    }
+
+    #[test]
+    fn start_rounding_to_total_is_rejected() {
+        assert!(frame_range(0.99, 1.0, 24.0, 24, false).is_err());
+    }
+
+    #[test]
+    fn range_without_discrete_frames_is_rejected() {
+        assert!(frame_range(0.01, 0.02, 24.0, 24, false).is_err());
+    }
 }

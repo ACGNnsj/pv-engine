@@ -1,6 +1,7 @@
 use anyhow::Context;
 use encase::{ShaderType, StorageBuffer, UniformBuffer};
 use std::collections::HashMap;
+use std::num::NonZeroU64;
 use crate::{gpu, spec};
 
 #[derive(ShaderType, Clone, Copy, Debug)]
@@ -14,11 +15,19 @@ struct Particle {
 }
 
 #[derive(ShaderType, Clone, Copy, Debug, Default)]
+struct ParticleAudio {
+    bass: f32,
+    pulse: f32,
+    _pad0: f32,
+    _pad1: f32,
+}
+
+#[derive(ShaderType, Clone, Copy, Debug, Default)]
 struct ParticleUniforms {
     wind_x: f32, wind_y: f32,
     size_min: f32, size_max: f32,
     tint_r: f32, tint_g: f32, tint_b: f32, tint_a: f32,
-    sim_time: f32, count: u32, _pad0: u32, _pad1: u32,
+    sim_time: f32, count: u32, sim_frame: u32, _pad1: u32,
 }
 
 struct Rng(u64);
@@ -41,6 +50,45 @@ fn hash_shot_id(id: &str) -> u64 {
     })
 }
 
+fn audio_feature_bytes(feats: &[crate::audio::FrameFeat]) -> Vec<u8> {
+    let list: Vec<ParticleAudio> = if feats.is_empty() {
+        vec![ParticleAudio::default()]
+    } else {
+        feats
+            .iter()
+            .map(|f| ParticleAudio { bass: f.bass, pulse: f.pulse, ..Default::default() })
+            .collect()
+    };
+    let mut raw = StorageBuffer::new(Vec::new());
+    raw.write(&list).unwrap();
+    raw.into_inner()
+}
+
+fn make_sim_bg(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    storage_buf: &wgpu::Buffer,
+    sim_uniform_buf: &wgpu::Buffer,
+    audio_buf: &wgpu::Buffer,
+) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("pv-particle-sim-bg"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: storage_buf.as_entire_binding() },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                    buffer: sim_uniform_buf,
+                    offset: 0,
+                    size: NonZeroU64::new(48),
+                }),
+            },
+            wgpu::BindGroupEntry { binding: 2, resource: audio_buf.as_entire_binding() },
+        ],
+    })
+}
+
 pub struct ParticleSystem {
     sim_pl_layout: wgpu::PipelineLayout,
     draw_pl_layout: wgpu::PipelineLayout,
@@ -50,6 +98,10 @@ pub struct ParticleSystem {
     sim_cache: HashMap<String, wgpu::ComputePipeline>,
     draw_cache: HashMap<String, wgpu::RenderPipeline>,
     uniform_buf: wgpu::Buffer,
+    sim_uniform_buf: wgpu::Buffer,
+    sim_uniform_stride: u32,
+    sim_uniform_capacity: u32,
+    audio_buf: wgpu::Buffer,
     storage_buf: Option<wgpu::Buffer>,
     sim_bg: Option<wgpu::BindGroup>,
     draw_bg: Option<wgpu::BindGroup>,
@@ -83,6 +135,16 @@ impl ParticleSystem {
                     visibility: wgpu::ShaderStages::COMPUTE,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: true,
+                        min_binding_size: NonZeroU64::new(48),
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
                         has_dynamic_offset: false,
                         min_binding_size: None,
                     },
@@ -137,6 +199,10 @@ impl ParticleSystem {
             sim_cache: HashMap::new(),
             draw_cache: HashMap::new(),
             uniform_buf: gpu::make_buffer(device, 256, true),
+            sim_uniform_buf: gpu::make_buffer(device, 256, true),
+            sim_uniform_stride: device.limits().min_uniform_buffer_offset_alignment.max(256),
+            sim_uniform_capacity: 1,
+            audio_buf: gpu::make_buffer(device, 16, false),
             storage_buf: None,
             sim_bg: None,
             draw_bg: None,
@@ -149,6 +215,34 @@ impl ParticleSystem {
         this.ensure_sim(device, "snow_sim.wgsl")?;
         this.ensure_draw(device, "snow_draw.wgsl")?;
         Ok(this)
+    }
+
+    pub fn set_audio_features(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        feats: &[crate::audio::FrameFeat],
+    ) {
+        let bytes = audio_feature_bytes(feats);
+        let audio_buf = gpu::make_buffer(device, bytes.len() as u64, false);
+        queue.write_buffer(&audio_buf, 0, &bytes);
+        self.audio_buf = audio_buf;
+
+        self.sim_uniform_capacity = feats.len().max(1) as u32;
+        self.sim_uniform_buf = gpu::make_buffer(
+            device,
+            self.sim_uniform_stride as u64 * self.sim_uniform_capacity as u64,
+            true,
+        );
+        if let Some(storage_buf) = self.storage_buf.as_ref() {
+            self.sim_bg = Some(make_sim_bg(
+                device,
+                &self.sim_layout,
+                storage_buf,
+                &self.sim_uniform_buf,
+                &self.audio_buf,
+            ));
+        }
     }
 
     fn ensure_sim(&mut self, device: &wgpu::Device, name: &str) -> anyhow::Result<()> {
@@ -263,14 +357,7 @@ impl ParticleSystem {
         let buf = gpu::make_buffer(device, bytes.len() as u64, false);
         queue.write_buffer(&buf, 0, &bytes);
 
-        let sim_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("pv-particle-sim-bg"),
-            layout: &self.sim_layout,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: self.uniform_buf.as_entire_binding() },
-            ],
-        });
+        let sim_bg = make_sim_bg(device, &self.sim_layout, &buf, &self.sim_uniform_buf, &self.audio_buf);
         let draw_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("pv-particle-draw-bg"),
             layout: &self.draw_layout,
@@ -299,6 +386,7 @@ impl ParticleSystem {
         cfg: &spec::Particles,
         shot_time: f32,
         dt: f32,
+        frame: u32,
     ) {
         if !cfg.enabled || cfg.count == 0 { return; }
         let (sim_name, draw_name) = self.resolve_particle_shaders(cfg.shader.as_deref());
@@ -326,25 +414,54 @@ impl ParticleSystem {
             tint_a: cfg.tint[3],
             sim_time: shot_time,
             count: self.active_count,
-            _pad0: 0,
+            sim_frame: frame,
             _pad1: 0,
         };
         let mut ub = UniformBuffer::new([0u8; 48]);
         ub.write(&pu).unwrap();
         queue.write_buffer(&self.uniform_buf, 0, &ub.into_inner());
 
-        let sim_bg = self.sim_bg.as_ref().unwrap();
+        if steps_to_run > self.sim_uniform_capacity {
+            self.sim_uniform_capacity = steps_to_run.next_power_of_two();
+            self.sim_uniform_buf = gpu::make_buffer(
+                device,
+                self.sim_uniform_stride as u64 * self.sim_uniform_capacity as u64,
+                true,
+            );
+            let storage_buf = self.storage_buf.as_ref().unwrap();
+            self.sim_bg = Some(make_sim_bg(
+                device,
+                &self.sim_layout,
+                storage_buf,
+                &self.sim_uniform_buf,
+                &self.audio_buf,
+            ));
+        }
+
         if steps_to_run > 0 {
+            let stride = self.sim_uniform_stride as usize;
+            let mut sim_bytes = vec![0u8; stride * steps_to_run as usize];
+            for step in 0..steps_to_run {
+                let mut step_pu = pu;
+                step_pu.sim_frame = frame.saturating_sub(steps_to_run - step - 1);
+                let mut step_ub = UniformBuffer::new([0u8; 48]);
+                step_ub.write(&step_pu).unwrap();
+                let offset = stride * step as usize;
+                sim_bytes[offset..offset + 48].copy_from_slice(&step_ub.into_inner());
+            }
+            queue.write_buffer(&self.sim_uniform_buf, 0, &sim_bytes);
+
             let sim_pipeline = self.sim_cache.get(&sim_name).unwrap();
+            let sim_bg = self.sim_bg.as_ref().unwrap();
             let mut cpass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("pv-particles-sim"),
                 timestamp_writes: None,
             });
             cpass.set_pipeline(sim_pipeline);
             cpass.set_bind_group(0, frame_bg, &[]);
-            cpass.set_bind_group(1, sim_bg, &[]);
             let groups = self.active_count.div_ceil(256);
-            for _ in 0..steps_to_run {
+            for step in 0..steps_to_run {
+                cpass.set_bind_group(1, sim_bg, &[self.sim_uniform_stride * step]);
                 cpass.dispatch_workgroups(groups, 1, 1);
             }
             self.sim_step = target_step;

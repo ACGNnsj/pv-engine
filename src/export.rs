@@ -29,20 +29,18 @@ impl FfmpegSink {
         }
 
         let handle = thread::spawn(move || -> anyhow::Result<()> {
-            let mut write_err: Option<std::io::Error> = None;
             while let Ok(buf) = rx_full.recv() {
-                if write_err.is_none() {
-                    if let Err(e) = stdin.write_all(&buf) {
-                        write_err = Some(e);
-                    }
+                if let Err(e) = stdin.write_all(&buf) {
+                    drop(rx_full);
+                    drop(tx_empty);
+                    drop(stdin);
+                    child.wait()?;
+                    return Err(e.into());
                 }
                 let _ = tx_empty.send(buf);
             }
             drop(stdin);
             let st = child.wait()?;
-            if let Some(e) = write_err {
-                return Err(e.into());
-            }
             anyhow::ensure!(st.success(), "ffmpeg exited {st}");
             Ok(())
         });
