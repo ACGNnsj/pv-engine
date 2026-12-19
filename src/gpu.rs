@@ -1019,19 +1019,23 @@ impl Engine {
         let new_bloom_combine = build_pipeline_entry(&self.device, &self.frame_layout, &self.transition_layout, &bloom_combine_src, "bloom-combine", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_main")?;
         let mut new_pipeline_cache = HashMap::with_capacity(self.pipeline_cache.len());
         for ((shader_path, blend), _) in &self.pipeline_cache {
-            let body = std::fs::read_to_string(format!("{}/{}", self.shader_dir, shader_path))
-                .with_context(|| format!("read shader {shader_path}"))?;
-            let pipeline = build_pipeline(
-                &self.device,
-                &self.frame_layout,
-                &self.layer_layout,
-                &new_common,
-                &body,
-                shader_path,
-                wgpu::TextureFormat::Rgba16Float,
-                *blend,
-            )?;
-            new_pipeline_cache.insert((shader_path.clone(), *blend), pipeline);
+            let rebuilt = std::fs::read_to_string(format!("{}/{}", self.shader_dir, shader_path))
+                .with_context(|| format!("read shader {shader_path}"))
+                .and_then(|body| build_pipeline(
+                    &self.device,
+                    &self.frame_layout,
+                    &self.layer_layout,
+                    &new_common,
+                    &body,
+                    shader_path,
+                    wgpu::TextureFormat::Rgba16Float,
+                    *blend,
+                ));
+            match rebuilt {
+                Ok(pipeline) => { new_pipeline_cache.insert((shader_path.clone(), *blend), pipeline); }
+                // 坏掉的旧条目丢掉即可，需要时按需重新编译
+                Err(e) => eprintln!("[pv-engine] dropping cached shader {shader_path} on reload: {e:#}"),
+            }
         }
 
         self.common_prefix = new_common;
