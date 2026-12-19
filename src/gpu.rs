@@ -200,9 +200,9 @@ fn downsample_srgb_alpha_premultiplied(src: &image::RgbaImage, width: u32, heigh
             let mut premul_rgb = [0.0f32; 3];
             let mut alpha_sum = 0.0;
             let mut weight_sum = 0.0;
-            for sy in y0.floor() as u32..y1.ceil() as u32 {
+            for sy in y0.floor() as u32..(y1.ceil() as u32).min(src_height) {
                 let wy = (y1.min(sy as f32 + 1.0) - y0.max(sy as f32)).max(0.0);
-                for sx in x0.floor() as u32..x1.ceil() as u32 {
+                for sx in x0.floor() as u32..(x1.ceil() as u32).min(src_width) {
                     let wx = (x1.min(sx as f32 + 1.0) - x0.max(sx as f32)).max(0.0);
                     let weight = wx * wy;
                     let pixel = src.get_pixel(sx, sy).0;
@@ -1188,6 +1188,14 @@ mod tests {
         let src = image::RgbaImage::from_raw(2, 1, vec![0, 0, 0, 255, 255, 255, 255, 255]).unwrap();
         let dst = downsample_srgb_alpha_premultiplied(&src, 1, 1);
         assert_eq!(dst.get_pixel(0, 0).0, [188, 188, 188, 255]);
+    }
+
+    #[test]
+    fn mip_downsample_handles_odd_widths() {
+        // x1.ceil() 会越过源宽度（如 5795 → 2897），采样循环必须钳制
+        let src = image::RgbaImage::from_pixel(5795, 1, image::Rgba([10, 20, 30, 255]));
+        let dst = downsample_srgb_alpha_premultiplied(&src, 2897, 1);
+        assert_eq!(dst.dimensions(), (2897, 1));
     }
 
     #[test]

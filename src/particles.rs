@@ -243,6 +243,10 @@ impl ParticleSystem {
                 &self.audio_buf,
             ));
         }
+        // 音频特征变了，旧轨迹作废：下次绘制重新播种并从第 0 步重放
+        self.active_shot.clear();
+        self.active_shader.clear();
+        self.sim_step = 0;
     }
 
     fn ensure_sim(&mut self, device: &wgpu::Device, name: &str) -> anyhow::Result<()> {
@@ -439,11 +443,15 @@ impl ParticleSystem {
         }
 
         if steps_to_run > 0 {
+            let fps = 1.0 / dt.max(1e-4);
+            let start_frame = frame as f32 - shot_time * fps;
             let stride = self.sim_uniform_stride as usize;
             let mut sim_bytes = vec![0u8; stride * steps_to_run as usize];
             for step in 0..steps_to_run {
                 let mut step_pu = pu;
-                step_pu.sim_frame = frame.saturating_sub(steps_to_run - step - 1);
+                // 绝对模拟步 → 该步首次被执行时的帧号，与连续逐帧渲染完全一致
+                let abs_step = self.sim_step + step + 1;
+                step_pu.sim_frame = (start_frame + abs_step as f32 - 0.5).ceil().max(0.0) as u32;
                 let mut step_ub = UniformBuffer::new([0u8; 48]);
                 step_ub.write(&step_pu).unwrap();
                 let offset = stride * step as usize;
