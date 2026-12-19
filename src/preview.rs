@@ -1,7 +1,7 @@
 use anyhow::Context;
 use notify::{Event, RecursiveMode, Watcher};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
@@ -60,6 +60,7 @@ struct App {
 
     rx_fs: mpsc::Receiver<ReloadEvent>,
     _watcher: notify::RecommendedWatcher,
+    watched_tex_dirs: Vec<PathBuf>,
     pending_reload: Option<(Instant, bool, bool, bool)>,
 
     state: Option<PreviewState>,
@@ -81,7 +82,45 @@ impl App {
         shots
     }
 
+    fn render_size(scene: &spec::Scene, scale: f32) -> (u32, u32) {
+        let width = ((scene.canvas.width as f32 * scale).round() as u32).max(64);
+        let height = ((scene.canvas.height as f32 * scale).round() as u32).max(64);
+        (width, height)
+    }
+
+    fn reanchor_playback(&mut self) {
+        self.play_anchor_time = Instant::now();
+        self.play_anchor_frame = self.cur_frame;
+        self.seek_audio(self.cur_frame);
+        self.sync_audio_playback();
+    }
+
+    fn sync_texture_watches(&mut self) {
+        let mut dirs = Vec::new();
+        for path in self.texture_paths() {
+            if let Some(dir) = Path::new(&path).parent().map(Path::to_path_buf) {
+                if !dirs.contains(&dir) {
+                    dirs.push(dir);
+                }
+            }
+        }
+        for dir in dirs {
+            if !self.watched_tex_dirs.contains(&dir) {
+                match self._watcher.watch(&dir, RecursiveMode::NonRecursive) {
+                    Ok(()) => self.watched_tex_dirs.push(dir),
+                    Err(e) => eprintln!("[preview] texture watch failed for {}: {e}", dir.display()),
+                }
+            }
+        }
+    }
+
     fn reload_scene(&mut self) {
+        if let Some(ap) = &self.audio_player {
+            ap.player.pause();
+        }
+        self.play_anchor_time = Instant::now();
+        self.play_anchor_frame = self.cur_frame;
+
         match spec::load_scene(&self.scene_path) {
             Ok(new_scene) => {
                 let fps = new_scene.canvas.fps;
@@ -93,25 +132,64 @@ impl App {
                     }
                     None => vec![audio::FrameFeat::default(); total],
                 };
-                self.resolved_shots = Self::resolve_shots(&new_scene, &self.asset_base);
+                let resolved_shots = Self::resolve_shots(&new_scene, &self.asset_base);
+                let (width, height) = Self::render_size(&new_scene, self.scale);
+                let rebuild_state = self.state.as_ref().is_some_and(|st| {
+                    st.eng.width != width || st.eng.height != height
+                });
+                let rebuilt_state = if rebuild_state {
+                    let Some(window) = self.state.as_ref().map(|st| st.window.clone()) else {
+                        self.reanchor_playback();
+                        return;
+                    };
+                    match gpu::init_with_surface(width, height, &self.shader_dir, window) {
+                        Ok(rebuilt) => Some(rebuilt),
+                        Err(e) => {
+                            eprintln!("[preview] canvas resize failed (keeping previous): {e:#}");
+                            self.reanchor_playback();
+                            return;
+                        }
+                    }
+                } else {
+                    None
+                };
+
+                self.resolved_shots = resolved_shots;
                 self.scene = new_scene;
                 self.feats = feats;
                 self.total = total;
                 self.cur_frame = self.cur_frame.min(self.total.saturating_sub(1));
-                if let Some(st) = &mut self.state { st.cached_trans_prev = None; }
+                if let Some((eng, surface, config, present_pipeline)) = rebuilt_state {
+                    if let Some(st) = &mut self.state {
+                        st.eng = eng;
+                        st.surface = surface;
+                        st.config = config;
+                        st.present_pipeline = present_pipeline;
+                        st.tex_cache.clear();
+                        st.eng.tex_bg_cache.clear();
+                        st.cached_trans_prev = None;
+                    }
+                }
+                if let Some(st) = &mut self.state {
+                    st.cached_trans_prev = None;
+                    st.eng.set_audio_features(&self.feats);
+                }
                 let new_audio = self.scene.audio.as_ref().map(|ac| resolve(&self.asset_base, &ac.path));
                 if new_audio != self.audio_path {
                     self.audio_path = new_audio;
                     self.audio_player = None;
                     self.ensure_audio();
                 }
-                // 路径没变但 start_offset 改了也要重新对齐
-                self.seek_audio(self.cur_frame);
+                self.sync_texture_watches();
                 self.preload_textures();
+                self.reanchor_playback();
                 self.needs_redraw = true;
                 eprintln!("[preview] reloaded scene: {}", self.scene_path);
             }
-            Err(e) => eprintln!("[preview] scene reload error (keeping previous): {e:#}"),
+            Err(e) => {
+                eprintln!("[preview] scene reload error (keeping previous): {e:#}");
+                self.reanchor_playback();
+            }
         }
     }
 
@@ -152,6 +230,7 @@ impl App {
                             player.pause();
                             player.set_volume(if self.muted { 0.0 } else { 1.0 });
                             self.audio_player = Some(PreviewAudio { _stream: stream, player });
+                            self.sync_audio_playback();
                         }
                         Err(e) => eprintln!("[preview] audio decode failed: {e}"),
                     },
@@ -164,6 +243,26 @@ impl App {
 
     fn seek_audio(&self, frame: usize) {
         let Some(ap) = &self.audio_player else { return };
+        if ap.player.empty() {
+            let Some(path) = &self.audio_path else { return };
+            match std::fs::File::open(path) {
+                Ok(file) => match rodio::Decoder::new(file) {
+                    Ok(decoder) => {
+                        ap.player.append(decoder);
+                        ap.player.set_volume(if self.muted { 0.0 } else { 1.0 });
+                        if self.playing { ap.player.play(); } else { ap.player.pause(); }
+                    }
+                    Err(e) => {
+                        eprintln!("[preview] audio decode failed: {e}");
+                        return;
+                    }
+                },
+                Err(e) => {
+                    eprintln!("[preview] audio open failed: {e}");
+                    return;
+                }
+            }
+        }
         // 音频文件从 start_offset 处对应画面第 0 帧（与音频分析一致）
         let offset = self.scene.audio.as_ref().map_or(0.0, |a| a.start_offset.max(0.0)) as f64;
         let secs = offset + frame as f64 / self.scene.canvas.fps.max(1.0) as f64;
@@ -360,19 +459,19 @@ fn prepare_transition<'a>(
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.state.is_some() { return; }
-        let rw = ((self.scene.canvas.width as f32 * self.scale).round() as u32).max(64);
-        let rh = ((self.scene.canvas.height as f32 * self.scale).round() as u32).max(64);
+        let (rw, rh) = App::render_size(&self.scene, self.scale);
         let attrs = Window::default_attributes()
             .with_title("pv-engine preview")
             .with_inner_size(LogicalSize::new(rw.min(1280), rh.min(720)));
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
-        let (eng, surface, config, present_pipeline) = gpu::init_with_surface(
+        let (mut eng, surface, config, present_pipeline) = gpu::init_with_surface(
             rw,
             rh,
             &self.shader_dir,
             window.clone(),
         )
         .expect("gpu init_with_surface");
+        eng.set_audio_features(&self.feats);
         self.state = Some(PreviewState {
             window,
             eng,
@@ -455,16 +554,19 @@ impl ApplicationHandler for App {
                     KeyCode::KeyI => {
                         self.loop_in = Some(self.cur_frame);
                         if self.loop_out.is_some_and(|o| o < self.cur_frame) { self.loop_out = None; }
+                        self.reanchor_playback();
                         self.needs_redraw = true;
                     }
                     KeyCode::KeyO => {
                         self.loop_out = Some(self.cur_frame);
                         if self.loop_in.is_some_and(|i| i > self.cur_frame) { self.loop_in = None; }
+                        self.reanchor_playback();
                         self.needs_redraw = true;
                     }
                     KeyCode::KeyC => {
                         self.loop_in = None;
                         self.loop_out = None;
+                        self.reanchor_playback();
                         self.needs_redraw = true;
                     }
                     KeyCode::KeyM => {
@@ -575,8 +677,11 @@ pub fn run(scene_path: &str, start_frame: u32, transparent_flag: bool, out_dir: 
     watcher.watch(Path::new(&shader_dir), RecursiveMode::NonRecursive)?;
     let scene_parent = Path::new(scene_path).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     watcher.watch(scene_parent, RecursiveMode::NonRecursive)?;
+    let mut watched_tex_dirs = Vec::new();
     for dir in &tex_dirs {
-        let _ = watcher.watch(dir, RecursiveMode::NonRecursive);
+        if watcher.watch(dir, RecursiveMode::NonRecursive).is_ok() {
+            watched_tex_dirs.push(dir.clone());
+        }
     }
 
     let mut app = App {
@@ -603,6 +708,7 @@ pub fn run(scene_path: &str, start_frame: u32, transparent_flag: bool, out_dir: 
         loop_out: None,
         rx_fs,
         _watcher: watcher,
+        watched_tex_dirs,
         pending_reload: None,
         state: None,
     };

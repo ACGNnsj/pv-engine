@@ -13,6 +13,7 @@ pub enum BlendMode {
     Add,
     Screen,
     Multiply,
+    MultiplyCoverage,
     Replace, // 后处理 / Tonemap 直接覆写，不做混合
 }
 
@@ -65,6 +66,19 @@ impl BlendMode {
                     dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
                     operation: wgpu::BlendOperation::Add,
                 },
+                // 保留原目标 alpha，供紧接的 coverage pass 使用。
+                alpha: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::Zero,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
+            }),
+            Self::MultiplyCoverage => Some(wgpu::BlendState {
+                color: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::OneMinusDstAlpha,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
                 alpha,
             }),
         }
@@ -109,6 +123,7 @@ pub struct Engine {
     pub common_prefix: String, pub shader_dir: String,
     pub read_bufs: [wgpu::Buffer; 2], pub padded_row: u32,
     pub particles: crate::particles::ParticleSystem,
+    audio_features: Vec<crate::audio::FrameFeat>,
     pub transition_layout: wgpu::BindGroupLayout,
     pub transition_pipeline: wgpu::RenderPipeline,
     pub transition_from_a_bg: wgpu::BindGroup,
@@ -162,6 +177,55 @@ struct DecodedTexture {
     aspect: f32,
 }
 
+fn srgb_to_linear(value: u8) -> f32 {
+    let value = value as f32 / 255.0;
+    if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+}
+
+fn linear_to_srgb(value: f32) -> u8 {
+    let value = value.clamp(0.0, 1.0);
+    let encoded = if value <= 0.0031308 { value * 12.92 } else { 1.055 * value.powf(1.0 / 2.4) - 0.055 };
+    (encoded * 255.0).round() as u8
+}
+
+fn downsample_srgb_alpha_premultiplied(src: &image::RgbaImage, width: u32, height: u32) -> image::RgbaImage {
+    let (src_width, src_height) = src.dimensions();
+    let mut dst = image::RgbaImage::new(width, height);
+    for y in 0..height {
+        let y0 = y as f32 * src_height as f32 / height as f32;
+        let y1 = (y + 1) as f32 * src_height as f32 / height as f32;
+        for x in 0..width {
+            let x0 = x as f32 * src_width as f32 / width as f32;
+            let x1 = (x + 1) as f32 * src_width as f32 / width as f32;
+            let mut premul_rgb = [0.0f32; 3];
+            let mut alpha_sum = 0.0;
+            let mut weight_sum = 0.0;
+            for sy in y0.floor() as u32..(y1.ceil() as u32).min(src_height) {
+                let wy = (y1.min(sy as f32 + 1.0) - y0.max(sy as f32)).max(0.0);
+                for sx in x0.floor() as u32..(x1.ceil() as u32).min(src_width) {
+                    let wx = (x1.min(sx as f32 + 1.0) - x0.max(sx as f32)).max(0.0);
+                    let weight = wx * wy;
+                    let pixel = src.get_pixel(sx, sy).0;
+                    let alpha = pixel[3] as f32 / 255.0;
+                    for channel in 0..3 {
+                        premul_rgb[channel] += srgb_to_linear(pixel[channel]) * alpha * weight;
+                    }
+                    alpha_sum += alpha * weight;
+                    weight_sum += weight;
+                }
+            }
+            let alpha = alpha_sum / weight_sum;
+            let rgb = if alpha_sum > 0.0 {
+                premul_rgb.map(|channel| linear_to_srgb(channel / alpha_sum))
+            } else {
+                [0; 3]
+            };
+            dst.put_pixel(x, y, image::Rgba([rgb[0], rgb[1], rgb[2], (alpha * 255.0).round() as u8]));
+        }
+    }
+    dst
+}
+
 fn decode_texture_with_mips(path: &str) -> anyhow::Result<DecodedTexture> {
     let img = image::open(path).with_context(|| format!("open image {path}"))?;
     let mut cur = img.to_rgba8();
@@ -175,7 +239,7 @@ fn decode_texture_with_mips(path: &str) -> anyhow::Result<DecodedTexture> {
         if cw == 1 && ch == 1 { break; }
         cw = (cw / 2).max(1);
         ch = (ch / 2).max(1);
-        cur = image::imageops::resize(&cur, cw, ch, image::imageops::FilterType::Triangle);
+        cur = downsample_srgb_alpha_premultiplied(&cur, cw, ch);
         mips.push((cw, ch, cur.as_raw().clone()));
     }
     Ok(DecodedTexture { mips, aspect })
@@ -375,6 +439,7 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
         layer_staging: Vec::new(), sampler, blank_tex, blank_view, hdr_a, hdr_b, out_tex, hdr_a_view, hdr_b_view, out_view,
         blank_bg, hdr_a_bg, hdr_b_bg, tex_bg_cache: HashMap::new(), tonemap_pipeline, pipeline_cache: HashMap::new(),
         common_prefix, shader_dir: shader_dir.to_string(), read_bufs, padded_row, particles,
+        audio_features: Vec::new(),
         transition_layout, transition_pipeline, transition_from_a_bg, transition_from_b_bg,
         trans_prev, trans_prev_view, trans_prev_valid: false,
         bloom_prefilter, bloom_down, bloom_up, bloom_combine, bloom_mips,
@@ -400,15 +465,25 @@ pub fn build_pipeline_entry(device: &wgpu::Device, fl: &wgpu::BindGroupLayout, l
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: &[Some(fl), Some(ll)], immediate_size: 0 });
     let module = compile_shader_safe(device, label, source).map_err(|e| anyhow::anyhow!(e))?;
     let blend = blend_mode.to_wgpu();
-    Ok(device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+    let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label), layout: Some(&layout),
         vertex: wgpu::VertexState { module: &module, entry_point: Some(vs_entry), buffers: &[], compilation_options: Default::default() },
         fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some(fs_entry), targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })], compilation_options: Default::default() }),
         primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, ..Default::default() },
-        depth_stencil: None, multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false }, multiview_mask: None, cache: None }))
+        depth_stencil: None, multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false }, multiview_mask: None, cache: None });
+    if let Some(err) = pollster::block_on(guard.pop()) {
+        anyhow::bail!("pipeline error in {label}: {err}");
+    }
+    Ok(pipeline)
 }
 
 impl Engine {
+    pub fn set_audio_features(&mut self, feats: &[crate::audio::FrameFeat]) {
+        self.audio_features = feats.to_vec();
+        self.particles.set_audio_features(&self.device, &self.queue, feats);
+    }
+
     pub fn canvas_aspect(&self) -> f32 {
         self.width as f32 / self.height.max(1) as f32
     }
@@ -498,28 +573,23 @@ impl Engine {
         let workers = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(4)
-            .min(todo.len());
-        let chunk_size = todo.len().div_ceil(workers);
-        let decoded: Vec<anyhow::Result<(String, DecodedTexture)>> = std::thread::scope(|s| {
-            let handles: Vec<_> = todo
-                .chunks(chunk_size)
-                .map(|chunk| {
-                    s.spawn(move || {
-                        chunk
-                            .iter()
-                            .map(|&p| decode_texture_with_mips(p).map(|d| (p.to_string(), d)))
-                            .collect::<Vec<_>>()
-                    })
-                })
-                .collect();
-            handles.into_iter().flat_map(|h| h.join().expect("texture decode thread panicked")).collect()
-        });
-        for item in decoded {
-            let (path, dec) = item?;
-            let (view, aspect) = upload_decoded_texture(&self.device, &self.queue, &dec);
-            let bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &view, "pv-tex-bg");
-            tex_cache.insert(path.clone(), (view, aspect));
-            self.tex_bg_cache.insert(path, bg);
+            .min(todo.len())
+            .min(4);
+        for batch in todo.chunks(workers) {
+            let decoded: Vec<anyhow::Result<(String, DecodedTexture)>> = std::thread::scope(|s| {
+                let handles: Vec<_> = batch
+                    .iter()
+                    .map(|&p| s.spawn(move || decode_texture_with_mips(p).map(|d| (p.to_string(), d))))
+                    .collect();
+                handles.into_iter().map(|h| h.join().expect("texture decode thread panicked")).collect()
+            });
+            for item in decoded {
+                let (path, dec) = item?;
+                let (view, aspect) = upload_decoded_texture(&self.device, &self.queue, &dec);
+                let bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &view, "pv-tex-bg");
+                tex_cache.insert(path.clone(), (view, aspect));
+                self.tex_bg_cache.insert(path, bg);
+            }
         }
         Ok(())
     }
@@ -545,11 +615,16 @@ impl Engine {
         let canvas_aspect = self.canvas_aspect();
 
         // 1. 准备图层绘制列表 + 写入 staging
-        let mut layer_draws: Vec<(wgpu::RenderPipeline, Option<String>, u32)> = Vec::with_capacity(shot.layers.len());
+        let mut layer_draws: Vec<(wgpu::RenderPipeline, Option<wgpu::RenderPipeline>, Option<String>, u32)> = Vec::with_capacity(shot.layers.len());
         for layer in &shot.layers {
             let shader = layer.shader.as_deref().unwrap_or("layer_blend.wgsl");
             let blend = BlendMode::from_str(&layer.blend);
             let pipeline = self.get_pipeline_with_blend(shader, blend)?;
+            let coverage_pipeline = if blend == BlendMode::Multiply {
+                Some(self.get_pipeline_with_blend(shader, BlendMode::MultiplyCoverage)?)
+            } else {
+                None
+            };
             let tex_path: Option<String> = layer.sequence.as_ref().map(|s| s.frame_path(fu.shot_time)).or_else(|| layer.texture.clone());
             let (tex_key, aspect) = if let Some(tp) = &tex_path {
                 let a = self.get_or_create_tex_bg(tp, tex_cache)?;
@@ -567,7 +642,7 @@ impl Engine {
                 layer.eval_params(fu.shot_time),
             );
             let dyn_off = self.push_layer_uniform(&lu);
-            layer_draws.push((pipeline, tex_key, dyn_off));
+            layer_draws.push((pipeline, coverage_pipeline, tex_key, dyn_off));
         }
 
         // 2. 准备后处理列表 + 写入 staging（bloom 走专用多级链）
@@ -615,7 +690,7 @@ impl Engine {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            for (pipeline, tex_key, dyn_off) in &layer_draws {
+            for (pipeline, coverage_pipeline, tex_key, dyn_off) in &layer_draws {
                 let bg = match tex_key {
                     Some(k) => self.tex_bg_cache.get(k).unwrap(),
                     None => &self.blank_bg,
@@ -624,13 +699,19 @@ impl Engine {
                 pass.set_bind_group(0, &self.frame_bg, &[]);
                 pass.set_bind_group(1, bg, &[*dyn_off]);
                 pass.draw(0..6, 0..1);
+                if let Some(coverage_pipeline) = coverage_pipeline {
+                    pass.set_pipeline(coverage_pipeline);
+                    pass.set_bind_group(0, &self.frame_bg, &[]);
+                    pass.set_bind_group(1, bg, &[*dyn_off]);
+                    pass.draw(0..6, 0..1);
+                }
             }
         }
 
         // Pass 2: GPU 粒子
         if let Some(p_cfg) = &shot.particles {
             let Engine { particles, device, queue, frame_bg, hdr_a_view, .. } = self;
-            particles.step_and_draw(device, queue, &mut *enc, frame_bg, hdr_a_view, &shot.id, p_cfg, fu.shot_time, fu.dt);
+            particles.step_and_draw(device, queue, &mut *enc, frame_bg, hdr_a_view, &shot.id, p_cfg, fu.shot_time, fu.dt, fu.frame);
         }
 
         // Pass 3: 后处理乒乓（复用预建 hdr_a_bg / hdr_b_bg，零 BindGroup 分配）
@@ -918,9 +999,10 @@ impl Engine {
             &self.device, &self.frame_layout, &self.layer_layout,
             &new_common, &tonemap_src, "present-tonemap", surface_format, BlendMode::Replace,
         )?;
-        let new_particles = crate::particles::ParticleSystem::new(
+        let mut new_particles = crate::particles::ParticleSystem::new(
             &self.device, &self.frame_layout, &self.shader_dir,
         )?;
+        new_particles.set_audio_features(&self.device, &self.queue, &self.audio_features);
         let transition_src = std::fs::read_to_string(format!("{}/transition.wgsl", self.shader_dir))
             .context("read transition.wgsl")?;
         let new_transition = build_pipeline_source(
@@ -935,6 +1017,26 @@ impl Engine {
         let new_bloom_down = build_pipeline_entry(&self.device, &self.frame_layout, &self.layer_layout, &bloom_src, "bloom-down", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_down")?;
         let new_bloom_up = build_pipeline_entry(&self.device, &self.frame_layout, &self.layer_layout, &bloom_src, "bloom-up", wgpu::TextureFormat::Rgba16Float, BlendMode::Add, "vs_main", "fs_up")?;
         let new_bloom_combine = build_pipeline_entry(&self.device, &self.frame_layout, &self.transition_layout, &bloom_combine_src, "bloom-combine", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_main")?;
+        let mut new_pipeline_cache = HashMap::with_capacity(self.pipeline_cache.len());
+        for ((shader_path, blend), _) in &self.pipeline_cache {
+            let rebuilt = std::fs::read_to_string(format!("{}/{}", self.shader_dir, shader_path))
+                .with_context(|| format!("read shader {shader_path}"))
+                .and_then(|body| build_pipeline(
+                    &self.device,
+                    &self.frame_layout,
+                    &self.layer_layout,
+                    &new_common,
+                    &body,
+                    shader_path,
+                    wgpu::TextureFormat::Rgba16Float,
+                    *blend,
+                ));
+            match rebuilt {
+                Ok(pipeline) => { new_pipeline_cache.insert((shader_path.clone(), *blend), pipeline); }
+                // 坏掉的旧条目丢掉即可，需要时按需重新编译
+                Err(e) => eprintln!("[pv-engine] dropping cached shader {shader_path} on reload: {e:#}"),
+            }
+        }
 
         self.common_prefix = new_common;
         self.tonemap_pipeline = new_tonemap;
@@ -944,7 +1046,7 @@ impl Engine {
         self.bloom_down = new_bloom_down;
         self.bloom_up = new_bloom_up;
         self.bloom_combine = new_bloom_combine;
-        self.pipeline_cache.clear(); // 其余图层/后处理着色器在下一帧按需重新编译
+        self.pipeline_cache = new_pipeline_cache;
         Ok(new_present)
     }
 
@@ -1080,6 +1182,25 @@ pub fn copy_unpadded_frame(mapped: &[u8], width: u32, height: u32, padded: u32, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mipmaps_downsample_in_linear_premultiplied_space() {
+        let src = image::RgbaImage::from_raw(2, 1, vec![255, 0, 0, 0, 0, 0, 255, 255]).unwrap();
+        let dst = downsample_srgb_alpha_premultiplied(&src, 1, 1);
+        assert_eq!(dst.get_pixel(0, 0).0, [0, 0, 255, 128]);
+
+        let src = image::RgbaImage::from_raw(2, 1, vec![0, 0, 0, 255, 255, 255, 255, 255]).unwrap();
+        let dst = downsample_srgb_alpha_premultiplied(&src, 1, 1);
+        assert_eq!(dst.get_pixel(0, 0).0, [188, 188, 188, 255]);
+    }
+
+    #[test]
+    fn mip_downsample_handles_odd_widths() {
+        // x1.ceil() 会越过源宽度（如 5795 → 2897），采样循环必须钳制
+        let src = image::RgbaImage::from_pixel(5795, 1, image::Rgba([10, 20, 30, 255]));
+        let dst = downsample_srgb_alpha_premultiplied(&src, 2897, 1);
+        assert_eq!(dst.dimensions(), (2897, 1));
+    }
 
     #[test]
     fn transition_kind_mapping() {
