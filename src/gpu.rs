@@ -102,6 +102,26 @@ pub struct BloomMip {
     pub bg: wgpu::BindGroup,
 }
 
+struct CanvasResources {
+    hdr_a: wgpu::Texture,
+    hdr_b: wgpu::Texture,
+    out_tex: wgpu::Texture,
+    hdr_a_view: wgpu::TextureView,
+    hdr_b_view: wgpu::TextureView,
+    out_view: wgpu::TextureView,
+    trans_prev: wgpu::Texture,
+    trans_prev_view: wgpu::TextureView,
+    bloom_mips: Vec<BloomMip>,
+    hdr_a_bg: wgpu::BindGroup,
+    hdr_b_bg: wgpu::BindGroup,
+    transition_from_a_bg: wgpu::BindGroup,
+    transition_from_b_bg: wgpu::BindGroup,
+    bloom_combine_a_bg: wgpu::BindGroup,
+    bloom_combine_b_bg: wgpu::BindGroup,
+    read_bufs: [wgpu::Buffer; 2],
+    padded_row: u32,
+}
+
 pub struct Engine {
     pub device: wgpu::Device, pub queue: wgpu::Queue,
     pub width: u32, pub height: u32,
@@ -336,6 +356,105 @@ fn make_transition_bg(
     })
 }
 
+impl CanvasResources {
+    fn new(
+        device: &wgpu::Device,
+        width: u32,
+        height: u32,
+        layer_layout: &wgpu::BindGroupLayout,
+        transition_layout: &wgpu::BindGroupLayout,
+        sampler: &wgpu::Sampler,
+        layer_buf: &wgpu::Buffer,
+        layer_stride: u32,
+    ) -> Self {
+        let hdr_usage = wgpu::TextureUsages::RENDER_ATTACHMENT
+            | wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_SRC;
+        let hdr_a = make_tex(device, width, height, wgpu::TextureFormat::Rgba16Float, hdr_usage);
+        let hdr_b = make_tex(device, width, height, wgpu::TextureFormat::Rgba16Float, hdr_usage);
+        let out_tex = make_tex(
+            device,
+            width,
+            height,
+            wgpu::TextureFormat::Rgba8Unorm,
+            wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        );
+        let hdr_a_view = hdr_a.create_view(&wgpu::TextureViewDescriptor::default());
+        let hdr_b_view = hdr_b.create_view(&wgpu::TextureViewDescriptor::default());
+        let out_view = out_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        let trans_prev = make_tex(
+            device,
+            width,
+            height,
+            wgpu::TextureFormat::Rgba16Float,
+            wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        );
+        let trans_prev_view = trans_prev.create_view(&wgpu::TextureViewDescriptor::default());
+
+        let mut bloom_mips = Vec::new();
+        for i in 0..4u32 {
+            let mw = (width >> (i + 1)).max(1);
+            let mh = (height >> (i + 1)).max(1);
+            let tex = make_tex(
+                device,
+                mw,
+                mh,
+                wgpu::TextureFormat::Rgba16Float,
+                wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            );
+            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+            let bg = make_layer_bg(device, layer_layout, sampler, layer_buf, layer_stride, &view, "pv-bloom-bg");
+            bloom_mips.push(BloomMip { _tex: tex, view, bg });
+        }
+        let hdr_a_bg = make_layer_bg(device, layer_layout, sampler, layer_buf, layer_stride, &hdr_a_view, "pv-hdra-bg");
+        let hdr_b_bg = make_layer_bg(device, layer_layout, sampler, layer_buf, layer_stride, &hdr_b_view, "pv-hdrb-bg");
+        let transition_from_a_bg = make_transition_bg(
+            device, transition_layout, sampler, layer_buf, layer_stride, &trans_prev_view, &hdr_a_view, "pv-trans-a-bg",
+        );
+        let transition_from_b_bg = make_transition_bg(
+            device, transition_layout, sampler, layer_buf, layer_stride, &trans_prev_view, &hdr_b_view, "pv-trans-b-bg",
+        );
+        let bloom_combine_a_bg = make_transition_bg(
+            device, transition_layout, sampler, layer_buf, layer_stride, &hdr_a_view, &bloom_mips[0].view, "pv-bloom-combine-a-bg",
+        );
+        let bloom_combine_b_bg = make_transition_bg(
+            device, transition_layout, sampler, layer_buf, layer_stride, &hdr_b_view, &bloom_mips[0].view, "pv-bloom-combine-b-bg",
+        );
+
+        let unpadded = width * 4;
+        let padded_row = unpadded.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT)
+            * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+        let read_size = padded_row as u64 * height as u64;
+        let make_read_buf = |label: &str| device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some(label),
+            size: read_size,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let read_bufs = [make_read_buf("pv-read-0"), make_read_buf("pv-read-1")];
+
+        Self {
+            hdr_a,
+            hdr_b,
+            out_tex,
+            hdr_a_view,
+            hdr_b_view,
+            out_view,
+            trans_prev,
+            trans_prev_view,
+            bloom_mips,
+            hdr_a_bg,
+            hdr_b_bg,
+            transition_from_a_bg,
+            transition_from_b_bg,
+            bloom_combine_a_bg,
+            bloom_combine_b_bg,
+            read_bufs,
+            padded_row,
+        }
+    }
+}
+
 pub fn init(width: u32, height: u32, shader_dir: &str) -> anyhow::Result<Engine> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -372,22 +491,10 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
     let blank_tex = make_tex(&device, 1, 1, wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
     queue.write_texture(wgpu::TexelCopyTextureInfo { texture: &blank_tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All }, &[0, 0, 0, 0], wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4), rows_per_image: Some(1) }, wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 });
     let blank_view = blank_tex.create_view(&wgpu::TextureViewDescriptor::default());
-    let hdr_usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC;
-    let hdr_a = make_tex(&device, width, height, wgpu::TextureFormat::Rgba16Float, hdr_usage);
-    let hdr_b = make_tex(&device, width, height, wgpu::TextureFormat::Rgba16Float, hdr_usage);
-    let out_tex = make_tex(&device, width, height, wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC);
-    let hdr_a_view = hdr_a.create_view(&wgpu::TextureViewDescriptor::default());
-    let hdr_b_view = hdr_b.create_view(&wgpu::TextureViewDescriptor::default());
-    let out_view = out_tex.create_view(&wgpu::TextureViewDescriptor::default());
-    let trans_prev = make_tex(&device, width, height, wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
-    let trans_prev_view = trans_prev.create_view(&wgpu::TextureViewDescriptor::default());
-
     let layer_stride = device.limits().min_uniform_buffer_offset_alignment.max(256);
     let layer_capacity = INITIAL_LAYER_SLOTS;
     let layer_buf = make_buffer(&device, layer_stride as u64 * layer_capacity as u64, true);
     let blank_bg = make_layer_bg(&device, &layer_layout, &sampler, &layer_buf, layer_stride, &blank_view, "pv-blank-bg");
-    let hdr_a_bg = make_layer_bg(&device, &layer_layout, &sampler, &layer_buf, layer_stride, &hdr_a_view, "pv-hdra-bg");
-    let hdr_b_bg = make_layer_bg(&device, &layer_layout, &sampler, &layer_buf, layer_stride, &hdr_b_view, "pv-hdrb-bg");
 
     let transition_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("pv-transition-layout"),
@@ -398,23 +505,37 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
             wgpu::BindGroupLayoutEntry { binding: 3, visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: true, min_binding_size: None }, count: None },
         ],
     });
-    let transition_from_a_bg = make_transition_bg(&device, &transition_layout, &sampler, &layer_buf, layer_stride, &trans_prev_view, &hdr_a_view, "pv-trans-a-bg");
-    let transition_from_b_bg = make_transition_bg(&device, &transition_layout, &sampler, &layer_buf, layer_stride, &trans_prev_view, &hdr_b_view, "pv-trans-b-bg");
+    let CanvasResources {
+        hdr_a,
+        hdr_b,
+        out_tex,
+        hdr_a_view,
+        hdr_b_view,
+        out_view,
+        trans_prev,
+        trans_prev_view,
+        bloom_mips,
+        hdr_a_bg,
+        hdr_b_bg,
+        transition_from_a_bg,
+        transition_from_b_bg,
+        bloom_combine_a_bg,
+        bloom_combine_b_bg,
+        read_bufs,
+        padded_row,
+    } = CanvasResources::new(
+        &device,
+        width,
+        height,
+        &layer_layout,
+        &transition_layout,
+        &sampler,
+        &layer_buf,
+        layer_stride,
+    );
     let transition_src = std::fs::read_to_string(format!("{shader_dir}/transition.wgsl")).context("read transition.wgsl")?;
     let transition_pipeline = build_pipeline_source(&device, &frame_layout, &transition_layout, &transition_src, "transition", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace)?;
 
-    // Dual Kawase bloom：4 级 mip（w/2 … w/16）
-    let mut bloom_mips: Vec<BloomMip> = Vec::new();
-    for i in 0..4u32 {
-        let mw = (width >> (i + 1)).max(1);
-        let mh = (height >> (i + 1)).max(1);
-        let tex = make_tex(&device, mw, mh, wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING);
-        let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-        let bg = make_layer_bg(&device, &layer_layout, &sampler, &layer_buf, layer_stride, &view, "pv-bloom-bg");
-        bloom_mips.push(BloomMip { _tex: tex, view, bg });
-    }
-    let bloom_combine_a_bg = make_transition_bg(&device, &transition_layout, &sampler, &layer_buf, layer_stride, &hdr_a_view, &bloom_mips[0].view, "pv-bloom-combine-a-bg");
-    let bloom_combine_b_bg = make_transition_bg(&device, &transition_layout, &sampler, &layer_buf, layer_stride, &hdr_b_view, &bloom_mips[0].view, "pv-bloom-combine-b-bg");
     let bloom_src = std::fs::read_to_string(format!("{shader_dir}/bloom.wgsl")).context("read bloom.wgsl")?;
     let bloom_combine_src = std::fs::read_to_string(format!("{shader_dir}/bloom_combine.wgsl")).context("read bloom_combine.wgsl")?;
     let bloom_prefilter = build_pipeline_entry(&device, &frame_layout, &layer_layout, &bloom_src, "bloom-prefilter", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_prefilter")?;
@@ -429,12 +550,6 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
         label: Some("pv-frame-bg"), layout: &frame_layout,
         entries: &[wgpu::BindGroupEntry { binding: 0, resource: frame_buf.as_entire_binding() }] });
     let particles = crate::particles::ParticleSystem::new(&device, &frame_layout, shader_dir)?;
-    let unpadded = width * 4;
-    let padded_row = unpadded.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-    let read_size = padded_row as u64 * height as u64;
-    let make_read_buf = |label: &str| device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some(label), size: read_size, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
-    let read_bufs = [make_read_buf("pv-read-0"), make_read_buf("pv-read-1")];
     Ok(Engine { device, queue, width, height, frame_buf, frame_layout, frame_bg, layer_layout, layer_buf, layer_stride, layer_capacity,
         layer_staging: Vec::new(), sampler, blank_tex, blank_view, hdr_a, hdr_b, out_tex, hdr_a_view, hdr_b_view, out_view,
         blank_bg, hdr_a_bg, hdr_b_bg, tex_bg_cache: HashMap::new(), tonemap_pipeline, pipeline_cache: HashMap::new(),
@@ -446,11 +561,27 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
         bloom_combine_a_bg, bloom_combine_b_bg })
 }
 
+pub fn with_validation_scope<T>(
+    device: &wgpu::Device,
+    context: &str,
+    create: impl FnOnce() -> T,
+) -> anyhow::Result<T> {
+    let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let value = create();
+    if let Some(err) = pollster::block_on(guard.pop()) {
+        anyhow::bail!("{context}: {err}");
+    }
+    Ok(value)
+}
+
 pub fn compile_shader_safe(device: &wgpu::Device, label: &str, source: &str) -> Result<wgpu::ShaderModule, String> {
-    let _guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(source.into()) });
-    if let Some(err) = pollster::block_on(_guard.pop()) { return Err(format!("WGSL Error in {label}: {err}")); }
-    Ok(module)
+    with_validation_scope(device, &format!("WGSL Error in {label}"), || {
+        device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some(label),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
+        })
+    })
+    .map_err(|e| e.to_string())
 }
 
 pub fn build_pipeline(device: &wgpu::Device, fl: &wgpu::BindGroupLayout, ll: &wgpu::BindGroupLayout, common: &str, body: &str, label: &str, format: wgpu::TextureFormat, blend_mode: BlendMode) -> anyhow::Result<wgpu::RenderPipeline> {
@@ -465,17 +596,14 @@ pub fn build_pipeline_entry(device: &wgpu::Device, fl: &wgpu::BindGroupLayout, l
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: &[Some(fl), Some(ll)], immediate_size: 0 });
     let module = compile_shader_safe(device, label, source).map_err(|e| anyhow::anyhow!(e))?;
     let blend = blend_mode.to_wgpu();
-    let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some(label), layout: Some(&layout),
-        vertex: wgpu::VertexState { module: &module, entry_point: Some(vs_entry), buffers: &[], compilation_options: Default::default() },
-        fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some(fs_entry), targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })], compilation_options: Default::default() }),
-        primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, ..Default::default() },
-        depth_stencil: None, multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false }, multiview_mask: None, cache: None });
-    if let Some(err) = pollster::block_on(guard.pop()) {
-        anyhow::bail!("pipeline error in {label}: {err}");
-    }
-    Ok(pipeline)
+    with_validation_scope(device, &format!("pipeline error in {label}"), || {
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some(label), layout: Some(&layout),
+            vertex: wgpu::VertexState { module: &module, entry_point: Some(vs_entry), buffers: &[], compilation_options: Default::default() },
+            fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some(fs_entry), targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })], compilation_options: Default::default() }),
+            primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, ..Default::default() },
+            depth_stencil: None, multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false }, multiview_mask: None, cache: None })
+    })
 }
 
 impl Engine {
@@ -489,41 +617,38 @@ impl Engine {
     }
 
     /// 只重建依赖画布尺寸的离屏资源，复用 Device 与 Surface（同窗口建第二个 Surface 在 Vulkan/DX12 会失败）
-    pub fn resize_canvas(&mut self, width: u32, height: u32) -> anyhow::Result<()> {
+    pub fn resize_canvas(&mut self, width: u32, height: u32) {
         if width == self.width && height == self.height {
-            return Ok(());
+            return;
         }
-        let hdr_usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC;
-        let hdr_a = make_tex(&self.device, width, height, wgpu::TextureFormat::Rgba16Float, hdr_usage);
-        let hdr_b = make_tex(&self.device, width, height, wgpu::TextureFormat::Rgba16Float, hdr_usage);
-        let out_tex = make_tex(&self.device, width, height, wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC);
-        let hdr_a_view = hdr_a.create_view(&wgpu::TextureViewDescriptor::default());
-        let hdr_b_view = hdr_b.create_view(&wgpu::TextureViewDescriptor::default());
-        let out_view = out_tex.create_view(&wgpu::TextureViewDescriptor::default());
-        let trans_prev = make_tex(&self.device, width, height, wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
-        let trans_prev_view = trans_prev.create_view(&wgpu::TextureViewDescriptor::default());
-
-        let mut bloom_mips: Vec<BloomMip> = Vec::new();
-        for i in 0..4u32 {
-            let mw = (width >> (i + 1)).max(1);
-            let mh = (height >> (i + 1)).max(1);
-            let tex = make_tex(&self.device, mw, mh, wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING);
-            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-            let bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &view, "pv-bloom-bg");
-            bloom_mips.push(BloomMip { _tex: tex, view, bg });
-        }
-        let hdr_a_bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &hdr_a_view, "pv-hdra-bg");
-        let hdr_b_bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &hdr_b_view, "pv-hdrb-bg");
-        let transition_from_a_bg = make_transition_bg(&self.device, &self.transition_layout, &self.sampler, &self.layer_buf, self.layer_stride, &trans_prev_view, &hdr_a_view, "pv-trans-a-bg");
-        let transition_from_b_bg = make_transition_bg(&self.device, &self.transition_layout, &self.sampler, &self.layer_buf, self.layer_stride, &trans_prev_view, &hdr_b_view, "pv-trans-b-bg");
-        let bloom_combine_a_bg = make_transition_bg(&self.device, &self.transition_layout, &self.sampler, &self.layer_buf, self.layer_stride, &hdr_a_view, &bloom_mips[0].view, "pv-bloom-combine-a-bg");
-        let bloom_combine_b_bg = make_transition_bg(&self.device, &self.transition_layout, &self.sampler, &self.layer_buf, self.layer_stride, &hdr_b_view, &bloom_mips[0].view, "pv-bloom-combine-b-bg");
-
-        let padded_row = (width * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let read_size = padded_row as u64 * height as u64;
-        let make_read_buf = |label: &str| self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some(label), size: read_size, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
-        let read_bufs = [make_read_buf("pv-read-0"), make_read_buf("pv-read-1")];
+        let CanvasResources {
+            hdr_a,
+            hdr_b,
+            out_tex,
+            hdr_a_view,
+            hdr_b_view,
+            out_view,
+            trans_prev,
+            trans_prev_view,
+            bloom_mips,
+            hdr_a_bg,
+            hdr_b_bg,
+            transition_from_a_bg,
+            transition_from_b_bg,
+            bloom_combine_a_bg,
+            bloom_combine_b_bg,
+            read_bufs,
+            padded_row,
+        } = CanvasResources::new(
+            &self.device,
+            width,
+            height,
+            &self.layer_layout,
+            &self.transition_layout,
+            &self.sampler,
+            &self.layer_buf,
+            self.layer_stride,
+        );
 
         self.width = width;
         self.height = height;
@@ -545,7 +670,6 @@ impl Engine {
         self.read_bufs = read_bufs;
         self.padded_row = padded_row;
         self.trans_prev_valid = false;
-        Ok(())
     }
 
     pub fn get_pipeline_with_blend(&mut self, shader_path: &str, blend: BlendMode) -> anyhow::Result<wgpu::RenderPipeline> {

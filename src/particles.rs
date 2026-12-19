@@ -256,18 +256,18 @@ impl ParticleSystem {
         let src = std::fs::read_to_string(format!("{}/{}", self.shader_dir, name))
             .with_context(|| format!("read particle sim shader {name}"))?;
         let module = gpu::compile_shader_safe(device, name, &src).map_err(|e| anyhow::anyhow!(e))?;
-        let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some(name),
-            layout: Some(&self.sim_pl_layout),
-            module: &module,
-            entry_point: Some("cs_main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-        if let Some(err) = pollster::block_on(guard.pop()) {
-            anyhow::bail!("particle sim pipeline error in {name}: {err}");
-        }
+        let pipeline = gpu::with_validation_scope(
+            device,
+            &format!("particle sim pipeline error in {name}"),
+            || device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(name),
+                layout: Some(&self.sim_pl_layout),
+                module: &module,
+                entry_point: Some("cs_main"),
+                compilation_options: Default::default(),
+                cache: None,
+            }),
+        )?;
         self.sim_cache.insert(name.to_string(), pipeline);
         Ok(())
     }
@@ -291,38 +291,38 @@ impl ParticleSystem {
                 operation: wgpu::BlendOperation::Add,
             },
         };
-        let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some(name),
-            layout: Some(&self.draw_pl_layout),
-            vertex: wgpu::VertexState {
-                module: &module,
-                entry_point: Some("vs_main"),
-                buffers: &[],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &module,
-                entry_point: Some("fs_main"),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: wgpu::TextureFormat::Rgba16Float,
-                    blend: Some(blend),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-                compilation_options: Default::default(),
+        let pipeline = gpu::with_validation_scope(
+            device,
+            &format!("particle draw pipeline error in {name}"),
+            || device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(name),
+                layout: Some(&self.draw_pl_layout),
+                vertex: wgpu::VertexState {
+                    module: &module,
+                    entry_point: Some("vs_main"),
+                    buffers: &[],
+                    compilation_options: Default::default(),
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &module,
+                    entry_point: Some("fs_main"),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: wgpu::TextureFormat::Rgba16Float,
+                        blend: Some(blend),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                    compilation_options: Default::default(),
+                }),
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    ..Default::default()
+                },
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false },
+                multiview_mask: None,
+                cache: None,
             }),
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                ..Default::default()
-            },
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false },
-            multiview_mask: None,
-            cache: None,
-        });
-        if let Some(err) = pollster::block_on(guard.pop()) {
-            anyhow::bail!("particle draw pipeline error in {name}: {err}");
-        }
+        )?;
         self.draw_cache.insert(name.to_string(), pipeline);
         Ok(())
     }

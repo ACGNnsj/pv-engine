@@ -95,15 +95,13 @@ impl App {
         self.sync_audio_playback();
     }
 
+    fn clear_texture_cache(state: &mut PreviewState) {
+        state.tex_cache.clear();
+        state.eng.tex_bg_cache.clear();
+    }
+
     fn sync_texture_watches(&mut self) {
-        let mut dirs = Vec::new();
-        for path in self.texture_paths() {
-            if let Some(dir) = Path::new(&path).parent().filter(|d| !d.as_os_str().is_empty()).map(Path::to_path_buf) {
-                if !dirs.contains(&dir) {
-                    dirs.push(dir);
-                }
-            }
-        }
+        let dirs = Self::texture_watch_dirs(&self.texture_paths());
         for dir in dirs {
             if !self.watched_tex_dirs.contains(&dir) {
                 match self._watcher.watch(&dir, RecursiveMode::NonRecursive) {
@@ -137,14 +135,8 @@ impl App {
                 // 只重建离屏资源：同一窗口再建一个 Surface 在 Vulkan/DX12 会失败
                 if let Some(st) = &mut self.state {
                     if st.eng.width != width || st.eng.height != height {
-                        if let Err(e) = st.eng.resize_canvas(width, height) {
-                            eprintln!("[preview] canvas resize failed (keeping previous): {e:#}");
-                            self.reanchor_playback();
-                            return;
-                        }
-                        st.tex_cache.clear();
-                        st.eng.tex_bg_cache.clear();
-                        st.cached_trans_prev = None;
+                        st.eng.resize_canvas(width, height);
+                        Self::clear_texture_cache(st);
                     }
                 }
 
@@ -255,7 +247,7 @@ impl App {
         if let Err(e) = ap.player.try_seek(Duration::from_secs_f64(secs)) {
             eprintln!("[preview] audio seek failed: {e}");
         }
-        if reinstalled && self.playing { ap.player.play(); }
+        if reinstalled { self.sync_audio_playback(); }
     }
 
     fn sync_audio_playback(&self) {
@@ -314,8 +306,8 @@ impl App {
         }
     }
 
-    fn texture_paths(&self) -> Vec<String> {
-        self.resolved_shots
+    fn texture_paths_for(shots: &[spec::Shot]) -> Vec<String> {
+        shots
             .iter()
             .flat_map(|s| s.layers.iter().flat_map(|l| {
                 let mut v: Vec<String> = l.texture.iter().cloned().collect();
@@ -323,6 +315,27 @@ impl App {
                 v
             }))
             .collect()
+    }
+
+    fn texture_paths(&self) -> Vec<String> {
+        Self::texture_paths_for(&self.resolved_shots)
+    }
+
+    fn texture_watch_dirs(paths: &[String]) -> Vec<PathBuf> {
+        let mut dirs = Vec::new();
+        for path in paths {
+            if let Some(parent) = Path::new(path).parent() {
+                let dir = if parent.as_os_str().is_empty() {
+                    PathBuf::from(".")
+                } else {
+                    parent.to_path_buf()
+                };
+                if !dirs.contains(&dir) {
+                    dirs.push(dir);
+                }
+            }
+        }
+        dirs
     }
 
     fn preload_textures(&mut self) {
@@ -350,8 +363,7 @@ impl App {
                 if do_shader { self.reload_shaders(); }
                 if do_texture {
                     if let Some(st) = &mut self.state {
-                        st.tex_cache.clear();
-                        st.eng.tex_bg_cache.clear();
+                        Self::clear_texture_cache(st);
                         st.cached_trans_prev = None;
                     }
                     self.preload_textures();
@@ -523,8 +535,7 @@ impl ApplicationHandler for App {
                     KeyCode::Home | KeyCode::Digit0 => self.jump_to(0),
                     KeyCode::KeyR => {
                         if let Some(st) = &mut self.state {
-                            st.tex_cache.clear();
-                            st.eng.tex_bg_cache.clear();
+                            Self::clear_texture_cache(st);
                         }
                         self.reload_scene();
                         self.reload_shaders();
@@ -624,18 +635,8 @@ pub fn run(scene_path: &str, start_frame: u32, transparent_flag: bool, out_dir: 
 
     let resolved_shots = App::resolve_shots(&scene, &asset_base);
     let audio_path = scene.audio.as_ref().map(|ac| resolve(&asset_base, &ac.path));
-    let mut tex_dirs: Vec<std::path::PathBuf> = Vec::new();
-    for s in &resolved_shots {
-        for l in &s.layers {
-            let mut paths: Vec<String> = l.texture.iter().cloned().collect();
-            if let Some(seq) = &l.sequence { paths.extend(seq.all_paths()); }
-            for tp in &paths {
-                if let Some(dir) = Path::new(tp).parent() {
-                    if !tex_dirs.iter().any(|d| d == dir) { tex_dirs.push(dir.to_path_buf()); }
-                }
-            }
-        }
-    }
+    let tex_paths = App::texture_paths_for(&resolved_shots);
+    let tex_dirs = App::texture_watch_dirs(&tex_paths);
 
     let (tx, rx_fs) = mpsc::channel();
     let scene_file_name = Path::new(scene_path).file_name().map(|s| s.to_os_string());
