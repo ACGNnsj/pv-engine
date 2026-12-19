@@ -17,5 +17,5 @@ impl LayerUniforms {
         Self { pos_x: pos[0], pos_y: pos[1], scale_x: scale[0], scale_y: scale[1], rotation, opacity, parallax, aspect, p0: params[0], p1: params[1], p2: params[2], p3: params[3] }
     }
 }
-pub fn frame_bytes(v: &FrameUniforms) -> Vec<u8> { let mut b = UniformBuffer::new(Vec::new()); b.write(v).unwrap(); b.into_inner() }
-pub fn layer_bytes(v: &LayerUniforms) -> Vec<u8> { let mut b = UniformBuffer::new(Vec::new()); b.write(v).unwrap(); b.into_inner() }
+pub fn frame_bytes(v: &FrameUniforms) -> [u8; 64] { let mut b = UniformBuffer::new([0u8; 64]); b.write(v).unwrap(); b.into_inner() }
+pub fn layer_bytes(v: &LayerUniforms) -> [u8; 64] { let mut b = UniformBuffer::new([0u8; 64]); b.write(v).unwrap(); b.into_inner() }

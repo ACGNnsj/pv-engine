@@ -18,6 +18,11 @@ struct ReloadEvent {
     is_scene: bool,
 }
 
+struct PreviewAudio {
+    _stream: rodio::MixerDeviceSink,
+    player: rodio::Player,
+}
+
 struct PreviewState {
     window: Arc<Window>,
     eng: gpu::Engine,
@@ -45,6 +50,8 @@ struct App {
     play_anchor_frame: usize,
     modifiers: Modifiers,
     needs_redraw: bool,
+    audio_path: Option<String>,
+    audio_player: Option<PreviewAudio>,
 
     rx_fs: mpsc::Receiver<ReloadEvent>,
     _watcher: notify::RecommendedWatcher,
@@ -84,6 +91,12 @@ impl App {
                 self.total = total;
                 self.cur_frame = self.cur_frame.min(self.total.saturating_sub(1));
                 if let Some(st) = &mut self.state { st.cached_trans_prev = None; }
+                let new_audio = self.scene.audio.as_ref().map(|ac| resolve(&self.asset_base, &ac.path));
+                if new_audio != self.audio_path {
+                    self.audio_path = new_audio;
+                    self.audio_player = None;
+                    self.ensure_audio();
+                }
                 self.needs_redraw = true;
                 eprintln!("[preview] reloaded scene: {}", self.scene_path);
             }
@@ -110,6 +123,44 @@ impl App {
         self.play_anchor_time = Instant::now();
         self.play_anchor_frame = self.cur_frame;
         self.needs_redraw = true;
+        self.seek_audio(self.cur_frame);
+        self.sync_audio_playback();
+    }
+
+    /// 打开音频输出并挂载当前场景的音轨（无音频设备时只告警）
+    fn ensure_audio(&mut self) {
+        if self.audio_player.is_some() { return; }
+        let Some(path) = self.audio_path.clone() else { return };
+        match rodio::DeviceSinkBuilder::open_default_sink() {
+            Ok(stream) => {
+                let player = rodio::Player::connect_new(stream.mixer());
+                match std::fs::File::open(&path) {
+                    Ok(file) => match rodio::Decoder::new(file) {
+                        Ok(dec) => {
+                            player.append(dec);
+                            player.pause();
+                            self.audio_player = Some(PreviewAudio { _stream: stream, player });
+                        }
+                        Err(e) => eprintln!("[preview] audio decode failed: {e}"),
+                    },
+                    Err(e) => eprintln!("[preview] audio open failed: {e}"),
+                }
+            }
+            Err(e) => eprintln!("[preview] audio output unavailable: {e}"),
+        }
+    }
+
+    fn seek_audio(&self, frame: usize) {
+        let Some(ap) = &self.audio_player else { return };
+        let secs = frame as f64 / self.scene.canvas.fps.max(1.0) as f64;
+        if let Err(e) = ap.player.try_seek(Duration::from_secs_f64(secs)) {
+            eprintln!("[preview] audio seek failed: {e}");
+        }
+    }
+
+    fn sync_audio_playback(&self) {
+        let Some(ap) = &self.audio_player else { return };
+        if self.playing { ap.player.play(); } else { ap.player.pause(); }
     }
 
     fn save_snapshot(&mut self) {
@@ -259,6 +310,7 @@ impl ApplicationHandler for App {
             cached_trans_prev: None,
         });
         self.needs_redraw = true;
+        self.ensure_audio();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -288,6 +340,8 @@ impl ApplicationHandler for App {
                         self.playing = !self.playing;
                         self.play_anchor_time = Instant::now();
                         self.play_anchor_frame = self.cur_frame;
+                        self.seek_audio(self.cur_frame);
+                        self.sync_audio_playback();
                         self.needs_redraw = true;
                     }
                     KeyCode::ArrowRight => {
@@ -306,6 +360,7 @@ impl ApplicationHandler for App {
                         }
                         self.reload_scene();
                         self.reload_shaders();
+                        self.seek_audio(self.cur_frame);
                     }
                     KeyCode::KeyS => self.save_snapshot(),
                     _ => {}
@@ -325,6 +380,9 @@ impl ApplicationHandler for App {
             let elapsed = self.play_anchor_time.elapsed().as_secs_f32();
             let target = (self.play_anchor_frame + (elapsed * self.scene.canvas.fps).floor() as usize) % self.total.max(1);
             if target != self.cur_frame {
+                if target < self.cur_frame {
+                    self.seek_audio(0); // 循环回到片头
+                }
                 self.cur_frame = target;
                 self.needs_redraw = true;
             }
@@ -380,6 +438,7 @@ pub fn run(scene_path: &str, start_frame: u32, transparent_flag: bool, out_dir: 
     watcher.watch(scene_parent, RecursiveMode::NonRecursive)?;
 
     let resolved_shots = App::resolve_shots(&scene, &asset_base);
+    let audio_path = scene.audio.as_ref().map(|ac| resolve(&asset_base, &ac.path));
     let mut app = App {
         scene_path: scene_path.to_string(),
         asset_base,
@@ -396,6 +455,8 @@ pub fn run(scene_path: &str, start_frame: u32, transparent_flag: bool, out_dir: 
         play_anchor_frame: start_frame as usize,
         modifiers: Modifiers::default(),
         needs_redraw: true,
+        audio_path,
+        audio_player: None,
         rx_fs,
         _watcher: watcher,
         pending_reload: None,
