@@ -1,0 +1,322 @@
+use anyhow::Context;
+use encase::{ShaderType, StorageBuffer, UniformBuffer};
+use crate::{gpu, spec};
+
+#[derive(ShaderType, Clone, Copy, Debug)]
+struct Particle {
+    pos: [f32; 2],
+    vel: [f32; 2],
+    size: f32,
+    phase: f32,
+    depth: f32,
+    _pad: f32,
+}
+
+#[derive(ShaderType, Clone, Copy, Debug, Default)]
+struct ParticleUniforms {
+    wind_x: f32, wind_y: f32,
+    size_min: f32, size_max: f32,
+    tint_r: f32, tint_g: f32, tint_b: f32, tint_a: f32,
+    sim_time: f32, count: u32, _pad0: u32, _pad1: u32,
+}
+
+struct Rng(u64);
+impl Rng {
+    fn from_seed(seed: u64) -> Self { Self(seed.max(1)) }
+    fn next_f32(&mut self) -> f32 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        ((z >> 40) as f32) / ((1u32 << 24) as f32)
+    }
+    fn range(&mut self, lo: f32, hi: f32) -> f32 { lo + (hi - lo) * self.next_f32() }
+}
+
+fn hash_shot_id(id: &str) -> u64 {
+    id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+        (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+pub struct ParticleSystem {
+    sim_pipeline: wgpu::ComputePipeline,
+    draw_pipeline: wgpu::RenderPipeline,
+    sim_layout: wgpu::BindGroupLayout,
+    draw_layout: wgpu::BindGroupLayout,
+    uniform_buf: wgpu::Buffer,
+    storage_buf: Option<wgpu::Buffer>,
+    sim_bg: Option<wgpu::BindGroup>,
+    draw_bg: Option<wgpu::BindGroup>,
+    active_shot: String,
+    active_count: u32,
+    sim_step: u32,
+}
+
+impl ParticleSystem {
+    pub fn new(
+        device: &wgpu::Device,
+        frame_layout: &wgpu::BindGroupLayout,
+        shader_dir: &str,
+    ) -> anyhow::Result<Self> {
+        let sim_src = std::fs::read_to_string(format!("{shader_dir}/snow_sim.wgsl"))
+            .context("read snow_sim.wgsl")?;
+        let draw_src = std::fs::read_to_string(format!("{shader_dir}/snow_draw.wgsl"))
+            .context("read snow_draw.wgsl")?;
+
+        let sim_mod = gpu::compile_shader_safe(device, "snow_sim.wgsl", &sim_src)
+            .map_err(|e| anyhow::anyhow!(e))?;
+        let draw_mod = gpu::compile_shader_safe(device, "snow_draw.wgsl", &draw_src)
+            .map_err(|e| anyhow::anyhow!(e))?;
+
+        let sim_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("pv-particle-sim-layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: false },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ],
+        });
+
+        let draw_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("pv-particle-draw-layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ],
+        });
+
+        let sim_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("pv-particle-sim-pl"),
+            bind_group_layouts: &[Some(frame_layout), Some(&sim_layout)],
+            immediate_size: 0,
+        });
+        let sim_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("pv-particle-sim"),
+            layout: Some(&sim_pl_layout),
+            module: &sim_mod,
+            entry_point: Some("cs_main"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+
+        let draw_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("pv-particle-draw-pl"),
+            bind_group_layouts: &[Some(frame_layout), Some(&draw_layout)],
+            immediate_size: 0,
+        });
+        let blend = wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+        };
+        let draw_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("pv-particle-draw"),
+            layout: Some(&draw_pl_layout),
+            vertex: wgpu::VertexState {
+                module: &draw_mod,
+                entry_point: Some("vs_main"),
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &draw_mod,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: wgpu::TextureFormat::Rgba16Float,
+                    blend: Some(blend),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                ..Default::default()
+            },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false },
+            multiview_mask: None,
+            cache: None,
+        });
+
+        let uniform_buf = gpu::make_buffer(device, 256, true);
+        Ok(Self {
+            sim_pipeline,
+            draw_pipeline,
+            sim_layout,
+            draw_layout,
+            uniform_buf,
+            storage_buf: None,
+            sim_bg: None,
+            draw_bg: None,
+            active_shot: String::new(),
+            active_count: 0,
+            sim_step: 0,
+        })
+    }
+
+    fn seed(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shot_id: &str, cfg: &spec::Particles) {
+        let count = cfg.count.max(1);
+        let mut rng = Rng::from_seed(hash_shot_id(shot_id));
+        let mut list = Vec::with_capacity(count as usize);
+        for _ in 0..count {
+            let depth = rng.range(0.25, 1.0);
+            list.push(Particle {
+                pos: [rng.range(-1.15, 1.15), rng.range(-1.15, 1.15)],
+                vel: [rng.range(-0.04, 0.04) * depth, -rng.range(0.12, 0.32) * depth],
+                size: rng.range(cfg.size_range[0], cfg.size_range[1]) * (0.6 + 0.5 * depth),
+                phase: rng.range(0.0, std::f32::consts::TAU),
+                depth,
+                _pad: 0.0,
+            });
+        }
+        let mut raw = StorageBuffer::new(Vec::new());
+        raw.write(&list).unwrap();
+        let bytes = raw.into_inner();
+
+        let buf = gpu::make_buffer(device, bytes.len() as u64, false);
+        queue.write_buffer(&buf, 0, &bytes);
+
+        let sim_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("pv-particle-sim-bg"),
+            layout: &self.sim_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: self.uniform_buf.as_entire_binding() },
+            ],
+        });
+        let draw_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("pv-particle-draw-bg"),
+            layout: &self.draw_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: self.uniform_buf.as_entire_binding() },
+            ],
+        });
+
+        self.storage_buf = Some(buf);
+        self.sim_bg = Some(sim_bg);
+        self.draw_bg = Some(draw_bg);
+        self.active_shot = shot_id.to_string();
+        self.active_count = count;
+        self.sim_step = 0;
+    }
+
+    pub fn step_and_draw(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        enc: &mut wgpu::CommandEncoder,
+        frame_bg: &wgpu::BindGroup,
+        target_view: &wgpu::TextureView,
+        shot_id: &str,
+        cfg: &spec::Particles,
+        shot_time: f32,
+        dt: f32,
+    ) {
+        if !cfg.enabled || cfg.count == 0 { return; }
+        let target_step = (shot_time / dt.max(1e-4)).round().max(0.0) as u32;
+
+        // 切换镜头、数量变化或回跳抽帧时，重新确定性播种
+        if self.active_shot != shot_id || self.active_count != cfg.count || target_step < self.sim_step {
+            self.seed(device, queue, shot_id, cfg);
+        }
+
+        let steps_to_run = target_step.saturating_sub(self.sim_step);
+        let pu = ParticleUniforms {
+            wind_x: cfg.wind[0],
+            wind_y: cfg.wind[1],
+            size_min: cfg.size_range[0],
+            size_max: cfg.size_range[1],
+            tint_r: cfg.tint[0],
+            tint_g: cfg.tint[1],
+            tint_b: cfg.tint[2],
+            tint_a: cfg.tint[3],
+            sim_time: shot_time,
+            count: self.active_count,
+            _pad0: 0,
+            _pad1: 0,
+        };
+        let mut ub = UniformBuffer::new(Vec::new());
+        ub.write(&pu).unwrap();
+        queue.write_buffer(&self.uniform_buf, 0, &ub.into_inner());
+
+        let sim_bg = self.sim_bg.as_ref().unwrap();
+        if steps_to_run > 0 {
+            let mut cpass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("pv-particles-sim"),
+                timestamp_writes: None,
+            });
+            cpass.set_pipeline(&self.sim_pipeline);
+            cpass.set_bind_group(0, frame_bg, &[]);
+            cpass.set_bind_group(1, sim_bg, &[]);
+            let groups = self.active_count.div_ceil(256);
+            for _ in 0..steps_to_run {
+                cpass.dispatch_workgroups(groups, 1, 1);
+            }
+            self.sim_step = target_step;
+        }
+
+        let draw_bg = self.draw_bg.as_ref().unwrap();
+        let mut rpass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("pv-particles-draw"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target_view,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                depth_slice: None,
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        rpass.set_pipeline(&self.draw_pipeline);
+        rpass.set_bind_group(0, frame_bg, &[]);
+        rpass.set_bind_group(1, draw_bg, &[]);
+        rpass.draw(0..6, 0..self.active_count);
+    }
+}

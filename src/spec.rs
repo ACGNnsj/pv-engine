@@ -1,5 +1,4 @@
 use serde::Deserialize;
-use serde_json::Value;
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct Scene { pub canvas: Canvas, pub audio: Option<AudioCfg>, pub shots: Vec<Shot> }
@@ -33,35 +32,145 @@ pub struct Shot {
 }
 
 #[derive(Deserialize, Clone, Debug)]
-pub struct Camera { pub offset: Option<Value>, pub zoom: Option<Value> }
+pub struct Key<T> {
+    pub t: f32,
+    pub v: T,
+    #[serde(default)]
+    pub ease: Option<String>,
+    #[serde(default)]
+    pub ctrl: Option<[f32; 4]>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(untagged)]
+pub enum AnimScalar {
+    Const(f32),
+    Keys(Vec<Key<f32>>),
+}
+
+#[derive(Clone, Debug)]
+pub struct Arr<const N: usize>(pub [f32; N]);
+
+impl<'de, const N: usize> Deserialize<'de> for Arr<N> {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let v = Vec::<f32>::deserialize(deserializer)?;
+        if v.len() != N {
+            return Err(serde::de::Error::custom(format!("expected {N} numbers, got {}", v.len())));
+        }
+        let mut out = [0.0; N];
+        out.copy_from_slice(&v);
+        Ok(Arr(out))
+    }
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(untagged)]
+pub enum AnimVec<const N: usize> {
+    Const(Arr<N>),
+    Keys(Vec<Key<Arr<N>>>),
+}
+
+impl AnimScalar {
+    pub fn eval(&self, t: f32, default: f32) -> f32 {
+        match self {
+            Self::Const(v) => *v,
+            Self::Keys(keys) => eval_keys_scalar(keys, t, default),
+        }
+    }
+}
+
+impl<const N: usize> AnimVec<N> {
+    pub fn eval(&self, t: f32, default: [f32; N]) -> [f32; N] {
+        match self {
+            Self::Const(v) => v.0,
+            Self::Keys(keys) => eval_keys_vec(keys, t, default),
+        }
+    }
+}
+
+fn eval_keys_scalar(keys: &[Key<f32>], t: f32, default: f32) -> f32 {
+    let Some(first) = keys.first() else { return default; };
+    let last = keys.last().unwrap();
+    if t <= first.t { return first.v; }
+    if t >= last.t { return last.v; }
+    for w in keys.windows(2) {
+        let (a, b) = (&w[0], &w[1]);
+        if t >= a.t && t < b.t {
+            let span = (b.t - a.t).max(1e-6);
+            let u = ((t - a.t) / span).clamp(0.0, 1.0);
+            let e = ease_apply(a.ease.as_deref().unwrap_or("linear"), u, a.ctrl);
+            return a.v + (b.v - a.v) * e;
+        }
+    }
+    last.v
+}
+
+fn eval_keys_vec<const N: usize>(keys: &[Key<Arr<N>>], t: f32, default: [f32; N]) -> [f32; N] {
+    let Some(first) = keys.first() else { return default; };
+    let last = keys.last().unwrap();
+    if t <= first.t { return first.v.0; }
+    if t >= last.t { return last.v.0; }
+    for w in keys.windows(2) {
+        let (a, b) = (&w[0], &w[1]);
+        if t >= a.t && t < b.t {
+            let span = (b.t - a.t).max(1e-6);
+            let u = ((t - a.t) / span).clamp(0.0, 1.0);
+            let e = ease_apply(a.ease.as_deref().unwrap_or("linear"), u, a.ctrl);
+            let mut out = a.v.0;
+            for i in 0..N {
+                out[i] = a.v.0[i] + (b.v.0[i] - a.v.0[i]) * e;
+            }
+            return out;
+        }
+    }
+    last.v.0
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Camera {
+    pub offset: Option<AnimVec<2>>,
+    pub zoom: Option<AnimScalar>,
+}
+
+impl Camera {
+    pub fn eval_offset(&self, t: f32) -> [f32; 2] {
+        self.offset.as_ref().map_or([0.0, 0.0], |v| v.eval(t, [0.0, 0.0]))
+    }
+    pub fn eval_zoom(&self, t: f32) -> f32 {
+        self.zoom.as_ref().map_or(1.0, |v| v.eval(t, 1.0))
+    }
+}
 
 fn d_tr_dur() -> f32 { 0.18 }
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct Transition { #[serde(default)] pub kind: String, #[serde(default = "d_tr_dur")] pub dur: f32 }
 
-impl Camera {
-    pub fn eval_offset(&self, t: f32) -> [f32; 2] {
-        let v = eval_vec(self.offset.as_ref(), t, 2, &[0.0, 0.0]); [v[0], v[1]] }
-    pub fn eval_zoom(&self, t: f32) -> f32 { eval_scalar(self.zoom.as_ref(), t, 1.0) }
-}
-
 #[derive(Deserialize, Clone, Debug)]
 pub struct Layer {
-    pub id: String, pub texture: Option<String>, pub shader: Option<String>,
-    #[serde(default)] pub parallax: f32,
-    pub pos: Option<Value>, pub scale: Option<Value>, pub rotation: Option<Value>,
-    pub opacity: Option<Value>,
-    #[serde(default)] pub blend: String,
-    pub params: Option<Value>,
+    pub id: String,
+    pub texture: Option<String>,
+    pub shader: Option<String>,
+    #[serde(default)]
+    pub parallax: f32,
+    pub pos: Option<AnimVec<2>>,
+    pub scale: Option<AnimVec<2>>,
+    pub rotation: Option<AnimScalar>,
+    pub opacity: Option<AnimScalar>,
+    #[serde(default)]
+    pub blend: String,
+    pub params: Option<AnimVec<4>>,
 }
 
 impl Layer {
-    pub fn eval_pos(&self, t: f32) -> [f32; 2] { let v = eval_vec(self.pos.as_ref(), t, 2, &[0.0, 0.0]); [v[0], v[1]] }
-    pub fn eval_scale(&self, t: f32) -> [f32; 2] { let v = eval_vec(self.scale.as_ref(), t, 2, &[1.0, 1.0]); [v[0], v[1]] }
-    pub fn eval_rotation(&self, t: f32) -> f32 { eval_scalar(self.rotation.as_ref(), t, 0.0) }
-    pub fn eval_opacity(&self, t: f32) -> f32 { eval_scalar(self.opacity.as_ref(), t, 1.0) }
-    pub fn eval_params(&self, t: f32) -> [f32; 4] { let v = eval_vec(self.params.as_ref(), t, 4, &[0.0; 4]); [v[0], v[1], v[2], v[3]] }
+    pub fn eval_pos(&self, t: f32) -> [f32; 2] { self.pos.as_ref().map_or([0.0, 0.0], |v| v.eval(t, [0.0, 0.0])) }
+    pub fn eval_scale(&self, t: f32) -> [f32; 2] { self.scale.as_ref().map_or([1.0, 1.0], |v| v.eval(t, [1.0, 1.0])) }
+    pub fn eval_rotation(&self, t: f32) -> f32 { self.rotation.as_ref().map_or(0.0, |v| v.eval(t, 0.0)) }
+    pub fn eval_opacity(&self, t: f32) -> f32 { self.opacity.as_ref().map_or(1.0, |v| v.eval(t, 1.0)) }
+    pub fn eval_params(&self, t: f32) -> [f32; 4] { self.params.as_ref().map_or([0.0; 4], |v| v.eval(t, [0.0; 4])) }
 }
 
 fn d_wind() -> [f32; 2] { [0.0, 0.0] }
@@ -82,22 +191,12 @@ pub struct Particles {
 pub struct PostFx {
     pub shader: String,
     #[serde(default = "d_true")] pub enabled: bool,
-    pub params: Option<Value>,
+    pub params: Option<AnimVec<4>>,
 }
 
 impl PostFx {
     pub fn eval_params(&self, t: f32) -> [f32; 4] {
-        let v = eval_vec(self.params.as_ref(), t, 4, &[0.0; 4]); [v[0], v[1], v[2], v[3]] }
-}
-
-#[derive(Deserialize, Clone, Debug)]
-struct Key { t: f32, v: Value, ease: Option<String>, ctrl: Option<[f32; 4]> }
-
-fn num_vec(v: &Value) -> Vec<f32> {
-    match v {
-        Value::Number(n) => vec![n.as_f64().unwrap_or(0.0) as f32],
-        Value::Array(a) => a.iter().map(|x| x.as_f64().unwrap_or(0.0) as f32).collect(),
-        _ => Vec::new(),
+        self.params.as_ref().map_or([0.0; 4], |v| v.eval(t, [0.0; 4]))
     }
 }
 
@@ -128,59 +227,6 @@ fn cubic_bezier_y(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
         t = (t - err / d).clamp(0.0, 1.0);
     }
     sample(y1, y2, t)
-}
-
-pub fn eval_vec(v: Option<&Value>, t: f32, n: usize, default: &[f32]) -> Vec<f32> {
-    let mut out = default.to_vec();
-    out.resize(n, 0.0);
-    let Some(v) = v else { return out };
-    match v {
-        Value::Array(a) if a.iter().all(|x| x.is_number()) => {
-            for (i, x) in a.iter().enumerate().take(n) { out[i] = x.as_f64().unwrap_or(0.0) as f32; }
-            out
-        }
-        Value::Array(_) => {
-            let keys: Vec<Key> = serde_json::from_value(v.clone()).unwrap_or_default();
-            if keys.is_empty() { return out; }
-            eval_keys(&keys, t, &mut out);
-            out
-        }
-        _ => out,
-    }
-}
-
-pub fn eval_scalar(v: Option<&Value>, t: f32, default: f32) -> f32 {
-    match v {
-        Some(Value::Number(x)) => x.as_f64().unwrap_or(default as f64) as f32,
-        Some(Value::Array(_)) => eval_vec(v, t, 1, &[default])[0],
-        _ => default,
-    }
-}
-
-fn eval_keys(keys: &[Key], t: f32, out: &mut [f32]) {
-    let first = &keys[0];
-    let last = &keys[keys.len() - 1];
-    let apply = |kv: &Value, out: &mut [f32]| {
-        for (i, x) in num_vec(kv).iter().enumerate().take(out.len()) { out[i] = *x; }
-    };
-    if t <= first.t { apply(&first.v, out); return; }
-    if t >= last.t { apply(&last.v, out); return; }
-    for w in keys.windows(2) {
-        let (a, b) = (&w[0], &w[1]);
-        if t >= a.t && t < b.t {
-            let span = (b.t - a.t).max(1e-6);
-            let u = ((t - a.t) / span).clamp(0.0, 1.0);
-            let e = ease_apply(a.ease.as_deref().unwrap_or("linear"), u, a.ctrl);
-            let va = num_vec(&a.v);
-            let vb = num_vec(&b.v);
-            for i in 0..out.len() {
-                let xa = va.get(i).copied().unwrap_or(out[i]);
-                let xb = vb.get(i).copied().unwrap_or(xa);
-                out[i] = xa + (xb - xa) * e;
-            }
-            return;
-        }
-    }
 }
 
 pub fn load_scene(path: &str) -> anyhow::Result<Scene> {

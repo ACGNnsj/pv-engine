@@ -36,50 +36,103 @@ pub fn analyze(path: Option<&str>, fps: f32, fft_size: usize, smoothing: f32, st
         eprintln!("[pv-engine] audio read failed, features zeroed: {path}");
         return zero;
     };
+
     let sr = sr as f64;
     let n = fft_size.max(64);
+    let half = n / 2;
     let mut planner = rustfft::FftPlanner::<f32>::new();
     let fft = planner.plan_fft_forward(n);
-    let hann: Vec<f32> = (0..n).map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / n as f32).cos()).collect();
+    let hann: Vec<f32> = (0..n)
+        .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / n as f32).cos())
+        .collect();
+
     let band_idx = |hz: f64| -> usize { ((hz / sr) * n as f64).round() as usize };
-    let (b0, b1, m1, h1) = (band_idx(20.0), band_idx(250.0), band_idx(2000.0), band_idx(10000.0).min(n / 2));
+    let (b0, b1, m1, h1) = (
+        band_idx(20.0),
+        band_idx(250.0).min(half),
+        band_idx(2000.0).min(half),
+        band_idx(10000.0).min(half),
+    );
+    // 起音检测聚焦 20Hz..4000Hz（底鼓 + 军鼓 + 人声起音）
+    let onset_hi = band_idx(4000.0).min(half);
+
     let mut raw: Vec<[f32; 3]> = Vec::with_capacity(n_frames);
+    let mut flux_raw: Vec<f32> = Vec::with_capacity(n_frames);
+    let mut prev_mag = vec![0.0f32; onset_hi];
     let mut buf = vec![rustfft::num_complex::Complex::new(0.0f32, 0.0f32); n];
+
     for f in 0..n_frames {
         let t = start_offset as f64 + f as f64 / fps as f64;
         let center = (t * sr) as i64 - (n as i64) / 2;
         for i in 0..n {
             let idx = center + i as i64;
-            let s = if idx >= 0 && (idx as usize) < samples.len() { samples[idx as usize] } else { 0.0 };
+            let s = if idx >= 0 && (idx as usize) < samples.len() {
+                samples[idx as usize]
+            } else {
+                0.0
+            };
             buf[i] = rustfft::num_complex::Complex::new(s * hann[i], 0.0);
         }
         fft.process(&mut buf);
+
         let rms = |lo: usize, hi: usize| -> f32 {
             if hi <= lo { return 0.0; }
             let mut acc = 0.0f32;
-            for k in lo..hi.min(n / 2) { acc += buf[k].norm_sqr(); }
+            for k in lo..hi { acc += buf[k].norm_sqr(); }
             (acc / (hi - lo) as f32).sqrt()
         };
         raw.push([rms(b0, b1), rms(b1, m1), rms(m1, h1)]);
+
+        // 半波整流频谱通量（低频段加权 1.5x 突出鼓点）
+        let mut flux = 0.0f32;
+        for k in b0..onset_hi {
+            let mag = buf[k].norm();
+            let diff = (mag - prev_mag[k]).max(0.0);
+            let weight = if k < b1 { 1.5 } else { 1.0 };
+            flux += diff * weight;
+            prev_mag[k] = mag;
+        }
+        flux_raw.push(flux);
     }
+
     let scales = [
         percentile98(&raw.iter().map(|r| r[0]).collect::<Vec<_>>()),
         percentile98(&raw.iter().map(|r| r[1]).collect::<Vec<_>>()),
         percentile98(&raw.iter().map(|r| r[2]).collect::<Vec<_>>()),
     ];
+    let flux_scale = percentile98(&flux_raw);
+
+    // 帧率无关的衰减系数（约 140ms 时间常数）
+    let release = (-1.0 / (fps.max(1.0) * 0.14)).exp();
+    let win = ((fps * 0.35).round() as usize).clamp(4, 16);
+
     let mut out = Vec::with_capacity(n_frames);
     let mut ema = [0.0f32; 3];
-    let mut bass_hist: Vec<f32> = Vec::new();
-    for r in &raw {
+    let mut env = 0.0f32;
+
+    for f in 0..n_frames {
         for i in 0..3 {
-            let norm = (r[i] / scales[i]).clamp(0.0, 1.0);
+            let norm = (raw[f][i] / scales[i]).clamp(0.0, 1.0);
             ema[i] = smoothing * ema[i] + (1.0 - smoothing) * norm;
         }
-        let prev_mean = if bass_hist.is_empty() { ema[0] } else { bass_hist.iter().sum::<f32>() / bass_hist.len() as f32 };
-        let pulse = (ema[0] - prev_mean).max(0.0).clamp(0.0, 1.0);
-        bass_hist.push(ema[0]);
-        if bass_hist.len() > 3 { bass_hist.remove(0); }
-        out.push(FrameFeat { bass: ema[0], mid: ema[1], high: ema[2], pulse });
+
+        // 局部自适应均值阈值：只有明显高于周边能量的瞬态才触发鼓点
+        let lo = f.saturating_sub(win);
+        let mean_flux = if f > lo {
+            flux_raw[lo..f].iter().sum::<f32>() / (f - lo) as f32
+        } else {
+            flux_raw[f]
+        };
+        let onset = ((flux_raw[f] - mean_flux * 1.15).max(0.0) / flux_scale).clamp(0.0, 1.0);
+
+        // 快起慢落包络
+        env = if onset > env { onset } else { env * release };
+        out.push(FrameFeat {
+            bass: ema[0],
+            mid: ema[1],
+            high: ema[2],
+            pulse: env.clamp(0.0, 1.0),
+        });
     }
     out
 }
