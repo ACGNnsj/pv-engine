@@ -695,9 +695,10 @@ impl Engine {
         win_w: u32,
         win_h: u32,
         present_pipeline: &wgpu::RenderPipeline,
+        transition: Option<(&str, f32)>,
     ) -> anyhow::Result<()> {
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("pv-preview-enc") });
-        let (src_is_a, tonemap_off) = self.encode_hdr_passes(shot, fu, tex_cache, &mut enc, None, false)?;
+        let (src_is_a, tonemap_off) = self.encode_hdr_passes(shot, fu, tex_cache, &mut enc, transition, false)?;
         let final_bg = if src_is_a { &self.hdr_a_bg } else { &self.hdr_b_bg };
 
         // 等比居中视口（Letterbox / Pillarbox）

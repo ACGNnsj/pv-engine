@@ -25,11 +25,11 @@ struct PreviewState {
     config: wgpu::SurfaceConfiguration,
     present_pipeline: wgpu::RenderPipeline,
     tex_cache: HashMap<String, (wgpu::TextureView, f32)>,
+    cached_trans_prev: Option<usize>,
 }
 
 struct App {
     scene_path: String,
-    base: String,
     asset_base: String,
     shader_dir: String,
     out_dir: String,
@@ -83,6 +83,7 @@ impl App {
                 self.feats = feats;
                 self.total = total;
                 self.cur_frame = self.cur_frame.min(self.total.saturating_sub(1));
+                if let Some(st) = &mut self.state { st.cached_trans_prev = None; }
                 self.needs_redraw = true;
                 eprintln!("[preview] reloaded scene: {}", self.scene_path);
             }
@@ -95,6 +96,7 @@ impl App {
             match st.eng.reload_shaders(st.config.format) {
                 Ok(new_present) => {
                     st.present_pipeline = new_present;
+                    st.cached_trans_prev = None;
                     self.needs_redraw = true;
                     eprintln!("[preview] reloaded shaders");
                 }
@@ -118,8 +120,13 @@ impl App {
         let shot = &self.resolved_shots[idx];
         let shot_t = (t - shot.start).max(0.0);
         let fu = build_frame_uniforms(&self.scene, shot, t, shot_t, &self.feats, self.cur_frame, self.transparent);
+        let transition = prepare_transition(st, &self.scene, &self.resolved_shots, &self.feats, idx, shot_t, self.transparent);
         let mut buf = Vec::new();
-        if let Err(e) = st.eng.render_shot_sync(shot, &fu, &mut st.tex_cache, &mut buf) {
+        let res = match transition {
+            Some((kind, u)) => st.eng.render_shot_sync_transition(shot, &fu, &mut st.tex_cache, &mut buf, kind, u),
+            None => st.eng.render_shot_sync(shot, &fu, &mut st.tex_cache, &mut buf),
+        };
+        if let Err(e) = res {
             eprintln!("[preview] snapshot render failed: {e:#}");
             return;
         }
@@ -162,6 +169,7 @@ impl App {
         let shot = &self.resolved_shots[idx];
         let shot_t = (t - shot.start).max(0.0);
         let fu = build_frame_uniforms(&self.scene, shot, t, shot_t, &self.feats, self.cur_frame, self.transparent);
+        let transition = prepare_transition(st, &self.scene, &self.resolved_shots, &self.feats, idx, shot_t, self.transparent);
 
         let frame = match st.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -177,7 +185,7 @@ impl App {
         };
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
         if let Err(e) = st.eng.render_to_view(
-            shot, &fu, &mut st.tex_cache, &view, st.config.width, st.config.height, &st.present_pipeline,
+            shot, &fu, &mut st.tex_cache, &view, st.config.width, st.config.height, &st.present_pipeline, transition,
         ) {
             eprintln!("[preview] render error (fix shader & save): {e:#}");
             return;
@@ -190,6 +198,38 @@ impl App {
             self.cur_frame, self.total, t, self.scene.canvas.duration, shot.id
         ));
     }
+}
+
+/// 预览用转场：需要时先捕获上一镜头尾帧 HDR，返回 (kind, progress)
+fn prepare_transition<'a>(
+    st: &mut PreviewState,
+    scene: &spec::Scene,
+    shots: &'a [spec::Shot],
+    feats: &[audio::FrameFeat],
+    idx: usize,
+    shot_t: f32,
+    transparent: bool,
+) -> Option<(&'a str, f32)> {
+    let tr = shots[idx].transition.as_ref()?;
+    if tr.dur <= 0.0 || shot_t >= tr.dur || idx == 0 {
+        return None;
+    }
+    let prev_idx = idx - 1;
+    if st.cached_trans_prev != Some(prev_idx) {
+        let prev = &shots[prev_idx];
+        let fps = scene.canvas.fps;
+        let p_end = (prev.end - 1.0 / fps).max(prev.start);
+        let p_frame = (p_end * fps).round() as usize;
+        let pfu = build_frame_uniforms(scene, prev, p_end, p_end - prev.start, feats, p_frame, transparent);
+        if let Err(e) = st.eng.capture_shot_hdr(prev, &pfu, &mut st.tex_cache) {
+            eprintln!("[preview] transition tail capture failed: {e:#}");
+            return None;
+        }
+        st.cached_trans_prev = Some(prev_idx);
+    }
+    let u = (shot_t / tr.dur).clamp(0.0, 1.0);
+    let kind = if tr.kind.is_empty() { "flash" } else { tr.kind.as_str() };
+    Some((kind, u))
 }
 
 impl ApplicationHandler for App {
@@ -216,6 +256,7 @@ impl ApplicationHandler for App {
             config,
             present_pipeline,
             tex_cache: HashMap::new(),
+            cached_trans_prev: None,
         });
         self.needs_redraw = true;
     }
@@ -341,7 +382,6 @@ pub fn run(scene_path: &str, start_frame: u32, transparent_flag: bool, out_dir: 
     let resolved_shots = App::resolve_shots(&scene, &asset_base);
     let mut app = App {
         scene_path: scene_path.to_string(),
-        base,
         asset_base,
         shader_dir,
         out_dir: out_dir.to_string(),

@@ -27,9 +27,10 @@ fn sample_cur(uv: vec2<f32>) -> vec4<f32> { return textureSampleLevel(t_cur, s_l
     if (mode == 1) { // cross dissolve
         return mix(prev, cur, prog);
     }
-    if (mode == 2) { // wipe: 左侧先露出当前镜头
+    if (mode == 2) { // wipe: 左侧先露出当前镜头（prog=0 全 prev，prog=1 全 cur）
         let soft = 0.08;
-        let k = clamp((in.uv.x - prog) / soft, 0.0, 1.0);
+        let e = mix(-soft, 1.0 + soft, prog);
+        let k = 1.0 - smoothstep(e - soft, e, in.uv.x);
         return mix(prev, cur, k);
     }
     if (mode == 3) { // slide: 上一镜头左移，当前镜头从右侧进入
@@ -60,7 +61,7 @@ fn sample_cur(uv: vec2<f32>) -> vec4<f32> { return textureSampleLevel(t_cur, s_l
         let sr = sample_cur(in.uv + off);
         let sg = sample_cur(in.uv);
         let sb = sample_cur(in.uv - off);
-        let curc = vec4<f32>(sr.r, sg.g, sb.b, sg.a);
+        let curc = vec4<f32>(sr.r, sg.g, sb.b, max(sg.a, max(sr.a, sb.a)));
         let pv = sample_prev(in.uv - vec2<f32>(0.02 * (1.0 - prog), 0.0));
         return mix(pv, curc, smoothstep(0.0, 0.9, prog));
     }
