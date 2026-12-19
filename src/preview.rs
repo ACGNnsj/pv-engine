@@ -343,7 +343,9 @@ fn prepare_transition<'a>(
         let fps = scene.canvas.fps;
         let p_end = (prev.end - 1.0 / fps).max(prev.start);
         let p_frame = (p_end * fps).round() as usize;
-        let pfu = build_frame_uniforms(scene, prev, p_end, p_end - prev.start, feats, p_frame, transparent);
+        let mut pfu = build_frame_uniforms(scene, prev, p_end, p_end - prev.start, feats, p_frame, transparent);
+        pfu.res_x = st.eng.width as f32;
+        pfu.res_y = st.eng.height as f32;
         if let Err(e) = st.eng.capture_shot_hdr(prev, &pfu, &mut st.tex_cache) {
             eprintln!("[preview] transition tail capture failed: {e:#}");
             return None;
@@ -410,6 +412,14 @@ impl ApplicationHandler for App {
                     KeyCode::Escape | KeyCode::KeyQ => event_loop.exit(),
                     KeyCode::Space => {
                         self.playing = !self.playing;
+                        // 从 A-B 区间外开始播放时，画面会被拉回区间起点，音频也要跟到同一帧
+                        if self.playing {
+                            if let Some(lo) = self.loop_in {
+                                if self.cur_frame < lo || self.loop_out.is_some_and(|hi| self.cur_frame > hi) {
+                                    self.cur_frame = lo;
+                                }
+                            }
+                        }
                         self.play_anchor_time = Instant::now();
                         self.play_anchor_frame = self.cur_frame;
                         self.seek_audio(self.cur_frame);
@@ -445,20 +455,24 @@ impl ApplicationHandler for App {
                     KeyCode::KeyI => {
                         self.loop_in = Some(self.cur_frame);
                         if self.loop_out.is_some_and(|o| o < self.cur_frame) { self.loop_out = None; }
+                        self.needs_redraw = true;
                     }
                     KeyCode::KeyO => {
                         self.loop_out = Some(self.cur_frame);
                         if self.loop_in.is_some_and(|i| i > self.cur_frame) { self.loop_in = None; }
+                        self.needs_redraw = true;
                     }
                     KeyCode::KeyC => {
                         self.loop_in = None;
                         self.loop_out = None;
+                        self.needs_redraw = true;
                     }
                     KeyCode::KeyM => {
                         self.muted = !self.muted;
                         if let Some(ap) = &self.audio_player {
                             ap.player.set_volume(if self.muted { 0.0 } else { 1.0 });
                         }
+                        self.needs_redraw = true;
                     }
                     KeyCode::KeyS => self.save_snapshot(),
                     _ => {}
