@@ -133,6 +133,8 @@ fn eval_keys_vec<const N: usize>(keys: &[Key<Arr<N>>], t: f32, default: [f32; N]
 pub struct Camera {
     pub offset: Option<AnimVec<2>>,
     pub zoom: Option<AnimScalar>,
+    pub rotation: Option<AnimScalar>,
+    pub shake: Option<AnimScalar>,
 }
 
 impl Camera {
@@ -141,6 +143,51 @@ impl Camera {
     }
     pub fn eval_zoom(&self, t: f32) -> f32 {
         self.zoom.as_ref().map_or(1.0, |v| v.eval(t, 1.0))
+    }
+    pub fn eval_rotation(&self, t: f32) -> f32 {
+        self.rotation.as_ref().map_or(0.0, |v| v.eval(t, 0.0))
+    }
+    pub fn eval_shake(&self, t: f32) -> f32 {
+        self.shake.as_ref().map_or(0.0, |v| v.eval(t, 0.0))
+    }
+}
+
+fn d_seq_fps() -> f32 { 12.0 }
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct SequenceCfg {
+    pub pattern: String,
+    #[serde(default)] pub start: u32,
+    pub count: u32,
+    #[serde(default = "d_seq_fps")] pub fps: f32,
+    #[serde(default = "d_true")] pub loop_seq: bool,
+}
+
+impl SequenceCfg {
+    pub fn format_index(&self, idx: u32) -> String {
+        if let Some(pos) = self.pattern.find("%0") {
+            if let Some(d_off) = self.pattern[pos + 2..].find('d') {
+                if let Ok(width) = self.pattern[pos + 2..pos + 2 + d_off].parse::<usize>() {
+                    let mut out = String::with_capacity(self.pattern.len() + width);
+                    out.push_str(&self.pattern[..pos]);
+                    out.push_str(&format!("{idx:0width$}"));
+                    out.push_str(&self.pattern[pos + 3 + d_off..]);
+                    return out;
+                }
+            }
+        }
+        self.pattern.replace("{}", &idx.to_string())
+    }
+
+    pub fn frame_path(&self, shot_t: f32) -> String {
+        let n = self.count.max(1);
+        let raw = (shot_t.max(0.0) * self.fps.max(0.1)).floor() as u32;
+        let off = if self.loop_seq { raw % n } else { raw.min(n - 1) };
+        self.format_index(self.start + off)
+    }
+
+    pub fn all_paths(&self) -> Vec<String> {
+        (0..self.count).map(|i| self.format_index(self.start + i)).collect()
     }
 }
 
@@ -163,6 +210,8 @@ pub struct Layer {
     #[serde(default)]
     pub blend: String,
     pub params: Option<AnimVec<4>>,
+    #[serde(default)]
+    pub sequence: Option<SequenceCfg>,
 }
 
 impl Layer {
@@ -205,6 +254,7 @@ fn ease_apply(name: &str, u: f32, ctrl: Option<[f32; 4]>) -> f32 {
         "ease_in" => u * u,
         "ease_out" => 1.0 - (1.0 - u) * (1.0 - u),
         "ease_in_out" => u * u * (3.0 - 2.0 * u),
+        "step" => if u >= 1.0 { 1.0 } else { 0.0 },
         "cubic_bezier" => {
             let c = ctrl.unwrap_or([0.25, 0.1, 0.25, 1.0]);
             cubic_bezier_y(c[0], c[1], c[2], c[3], u.clamp(0.0, 1.0))
@@ -284,6 +334,25 @@ mod tests {
         let res = load_scene(path.to_str().unwrap());
         let _ = std::fs::remove_file(&path);
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn step_easing_holds_until_end() {
+        assert_eq!(ease_apply("step", 0.0, None), 0.0);
+        assert_eq!(ease_apply("step", 0.99, None), 0.0);
+        assert_eq!(ease_apply("step", 1.0, None), 1.0);
+    }
+
+    #[test]
+    fn sequence_frame_selection() {
+        let s: SequenceCfg = serde_json::from_str(r#"{"pattern":"frames/walk_%04d.png","count":4,"fps":12}"#).unwrap();
+        assert_eq!(s.format_index(7), "frames/walk_0007.png");
+        assert_eq!(s.frame_path(0.0), "frames/walk_0000.png");
+        assert_eq!(s.frame_path(0.2), "frames/walk_0002.png");
+        assert_eq!(s.all_paths().len(), 4);
+        let once: SequenceCfg = serde_json::from_str(r#"{"pattern":"f/{}.png","count":3,"fps":10,"loop_seq":false,"start":5}"#).unwrap();
+        assert_eq!(once.format_index(5), "f/5.png");
+        assert_eq!(once.frame_path(10.0), "f/7.png");
     }
 
     #[test]

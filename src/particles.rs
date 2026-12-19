@@ -1,5 +1,6 @@
 use anyhow::Context;
 use encase::{ShaderType, StorageBuffer, UniformBuffer};
+use std::collections::HashMap;
 use crate::{gpu, spec};
 
 #[derive(ShaderType, Clone, Copy, Debug)]
@@ -41,15 +42,19 @@ fn hash_shot_id(id: &str) -> u64 {
 }
 
 pub struct ParticleSystem {
-    sim_pipeline: wgpu::ComputePipeline,
-    draw_pipeline: wgpu::RenderPipeline,
+    sim_pl_layout: wgpu::PipelineLayout,
+    draw_pl_layout: wgpu::PipelineLayout,
+    shader_dir: String,
     sim_layout: wgpu::BindGroupLayout,
     draw_layout: wgpu::BindGroupLayout,
+    sim_cache: HashMap<String, wgpu::ComputePipeline>,
+    draw_cache: HashMap<String, wgpu::RenderPipeline>,
     uniform_buf: wgpu::Buffer,
     storage_buf: Option<wgpu::Buffer>,
     sim_bg: Option<wgpu::BindGroup>,
     draw_bg: Option<wgpu::BindGroup>,
     active_shot: String,
+    active_shader: String,
     active_count: u32,
     sim_step: u32,
 }
@@ -60,16 +65,6 @@ impl ParticleSystem {
         frame_layout: &wgpu::BindGroupLayout,
         shader_dir: &str,
     ) -> anyhow::Result<Self> {
-        let sim_src = std::fs::read_to_string(format!("{shader_dir}/snow_sim.wgsl"))
-            .context("read snow_sim.wgsl")?;
-        let draw_src = std::fs::read_to_string(format!("{shader_dir}/snow_draw.wgsl"))
-            .context("read snow_draw.wgsl")?;
-
-        let sim_mod = gpu::compile_shader_safe(device, "snow_sim.wgsl", &sim_src)
-            .map_err(|e| anyhow::anyhow!(e))?;
-        let draw_mod = gpu::compile_shader_safe(device, "snow_draw.wgsl", &draw_src)
-            .map_err(|e| anyhow::anyhow!(e))?;
-
         let sim_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("pv-particle-sim-layout"),
             entries: &[
@@ -127,20 +122,61 @@ impl ParticleSystem {
             bind_group_layouts: &[Some(frame_layout), Some(&sim_layout)],
             immediate_size: 0,
         });
-        let sim_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("pv-particle-sim"),
-            layout: Some(&sim_pl_layout),
-            module: &sim_mod,
-            entry_point: Some("cs_main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-
         let draw_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("pv-particle-draw-pl"),
             bind_group_layouts: &[Some(frame_layout), Some(&draw_layout)],
             immediate_size: 0,
         });
+
+        let mut this = Self {
+            sim_pl_layout,
+            draw_pl_layout,
+            shader_dir: shader_dir.to_string(),
+            sim_layout,
+            draw_layout,
+            sim_cache: HashMap::new(),
+            draw_cache: HashMap::new(),
+            uniform_buf: gpu::make_buffer(device, 256, true),
+            storage_buf: None,
+            sim_bg: None,
+            draw_bg: None,
+            active_shot: String::new(),
+            active_shader: String::new(),
+            active_count: 0,
+            sim_step: 0,
+        };
+        // 预编译默认模板，保证 check-shaders 与旧场景兼容
+        this.ensure_sim(device, "snow_sim.wgsl")?;
+        this.ensure_draw(device, "snow_draw.wgsl")?;
+        Ok(this)
+    }
+
+    fn ensure_sim(&mut self, device: &wgpu::Device, name: &str) -> anyhow::Result<()> {
+        if self.sim_cache.contains_key(name) {
+            return Ok(());
+        }
+        let src = std::fs::read_to_string(format!("{}/{}", self.shader_dir, name))
+            .with_context(|| format!("read particle sim shader {name}"))?;
+        let module = gpu::compile_shader_safe(device, name, &src).map_err(|e| anyhow::anyhow!(e))?;
+        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some(name),
+            layout: Some(&self.sim_pl_layout),
+            module: &module,
+            entry_point: Some("cs_main"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        self.sim_cache.insert(name.to_string(), pipeline);
+        Ok(())
+    }
+
+    fn ensure_draw(&mut self, device: &wgpu::Device, name: &str) -> anyhow::Result<()> {
+        if self.draw_cache.contains_key(name) {
+            return Ok(());
+        }
+        let src = std::fs::read_to_string(format!("{}/{}", self.shader_dir, name))
+            .with_context(|| format!("read particle draw shader {name}"))?;
+        let module = gpu::compile_shader_safe(device, name, &src).map_err(|e| anyhow::anyhow!(e))?;
         let blend = wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::One,
@@ -153,17 +189,17 @@ impl ParticleSystem {
                 operation: wgpu::BlendOperation::Add,
             },
         };
-        let draw_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("pv-particle-draw"),
-            layout: Some(&draw_pl_layout),
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some(name),
+            layout: Some(&self.draw_pl_layout),
             vertex: wgpu::VertexState {
-                module: &draw_mod,
+                module: &module,
                 entry_point: Some("vs_main"),
                 buffers: &[],
                 compilation_options: Default::default(),
             },
             fragment: Some(wgpu::FragmentState {
-                module: &draw_mod,
+                module: &module,
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: wgpu::TextureFormat::Rgba16Float,
@@ -181,21 +217,28 @@ impl ParticleSystem {
             multiview_mask: None,
             cache: None,
         });
+        self.draw_cache.insert(name.to_string(), pipeline);
+        Ok(())
+    }
 
-        let uniform_buf = gpu::make_buffer(device, 256, true);
-        Ok(Self {
-            sim_pipeline,
-            draw_pipeline,
-            sim_layout,
-            draw_layout,
-            uniform_buf,
-            storage_buf: None,
-            sim_bg: None,
-            draw_bg: None,
-            active_shot: String::new(),
-            active_count: 0,
-            sim_step: 0,
-        })
+    fn resolve_particle_shaders(&self, cfg_shader: Option<&str>) -> (String, String) {
+        let raw = cfg_shader.unwrap_or("snow").trim();
+        if raw.is_empty() || raw == "snow" || raw == "snow_sim.wgsl" {
+            return ("snow_sim.wgsl".into(), "snow_draw.wgsl".into());
+        }
+        let (sim, draw_cand) = if let Some(stem) = raw.strip_suffix("_sim.wgsl") {
+            (raw.to_string(), format!("{stem}_draw.wgsl"))
+        } else if raw.ends_with(".wgsl") {
+            (raw.to_string(), "snow_draw.wgsl".to_string())
+        } else {
+            (format!("{raw}_sim.wgsl"), format!("{raw}_draw.wgsl"))
+        };
+        let draw = if std::path::Path::new(&format!("{}/{draw_cand}", self.shader_dir)).is_file() {
+            draw_cand
+        } else {
+            "snow_draw.wgsl".to_string()
+        };
+        (sim, draw)
     }
 
     fn seed(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shot_id: &str, cfg: &spec::Particles) {
@@ -258,12 +301,18 @@ impl ParticleSystem {
         dt: f32,
     ) {
         if !cfg.enabled || cfg.count == 0 { return; }
+        let (sim_name, draw_name) = self.resolve_particle_shaders(cfg.shader.as_deref());
+        if let Err(e) = self.ensure_sim(device, &sim_name).and_then(|_| self.ensure_draw(device, &draw_name)) {
+            eprintln!("[pv-engine] particle shader error (skipping particles): {e:#}");
+            return;
+        }
         let target_step = (shot_time / dt.max(1e-4)).round().max(0.0) as u32;
 
-        // 切换镜头、数量变化或回跳抽帧时，重新确定性播种
-        if self.active_shot != shot_id || self.active_count != cfg.count || target_step < self.sim_step {
+        // 切换镜头、数量、模板变化或回跳抽帧时，重新确定性播种
+        if self.active_shot != shot_id || self.active_count != cfg.count || self.active_shader != sim_name || target_step < self.sim_step {
             self.seed(device, queue, shot_id, cfg);
         }
+        self.active_shader = sim_name.clone();
 
         let steps_to_run = target_step.saturating_sub(self.sim_step);
         let pu = ParticleUniforms {
@@ -280,17 +329,18 @@ impl ParticleSystem {
             _pad0: 0,
             _pad1: 0,
         };
-        let mut ub = UniformBuffer::new(Vec::new());
+        let mut ub = UniformBuffer::new([0u8; 48]);
         ub.write(&pu).unwrap();
         queue.write_buffer(&self.uniform_buf, 0, &ub.into_inner());
 
         let sim_bg = self.sim_bg.as_ref().unwrap();
         if steps_to_run > 0 {
+            let sim_pipeline = self.sim_cache.get(&sim_name).unwrap();
             let mut cpass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("pv-particles-sim"),
                 timestamp_writes: None,
             });
-            cpass.set_pipeline(&self.sim_pipeline);
+            cpass.set_pipeline(sim_pipeline);
             cpass.set_bind_group(0, frame_bg, &[]);
             cpass.set_bind_group(1, sim_bg, &[]);
             let groups = self.active_count.div_ceil(256);
@@ -301,6 +351,7 @@ impl ParticleSystem {
         }
 
         let draw_bg = self.draw_bg.as_ref().unwrap();
+        let draw_pipeline = self.draw_cache.get(&draw_name).unwrap();
         let mut rpass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("pv-particles-draw"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -314,7 +365,7 @@ impl ParticleSystem {
             occlusion_query_set: None,
             multiview_mask: None,
         });
-        rpass.set_pipeline(&self.draw_pipeline);
+        rpass.set_pipeline(draw_pipeline);
         rpass.set_bind_group(0, frame_bg, &[]);
         rpass.set_bind_group(1, draw_bg, &[]);
         rpass.draw(0..6, 0..self.active_count);

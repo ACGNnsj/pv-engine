@@ -3,6 +3,7 @@ struct FrameUniforms {
     dt: f32, frame: u32, audio_bass: f32, audio_mid: f32,
     audio_high: f32, beat_pulse: f32,
     cam_x: f32, cam_y: f32, camera_zoom: f32, transparent_out: u32,
+    cam_rot: f32, cam_shake: f32,
 }
 
 struct ParticleUniforms {

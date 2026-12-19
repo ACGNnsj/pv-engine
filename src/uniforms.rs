@@ -5,6 +5,7 @@ pub struct FrameUniforms {
     pub dt: f32, pub frame: u32, pub audio_bass: f32, pub audio_mid: f32,
     pub audio_high: f32, pub beat_pulse: f32,
     pub cam_x: f32, pub cam_y: f32, pub camera_zoom: f32, pub transparent_out: u32,
+    pub cam_rot: f32, pub cam_shake: f32,
 }
 #[derive(ShaderType, Clone, Copy, Debug, Default)]
 pub struct LayerUniforms {

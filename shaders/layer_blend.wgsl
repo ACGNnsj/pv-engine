@@ -11,6 +11,12 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, }
     let cam_shift = cam_off() * layer.parallax;
     let cam_scale = mix(1.0, u.camera_zoom, layer.parallax);
     p = (p + lpos() - cam_shift) * cam_scale;
+    let crot = u.cam_rot * layer.parallax;
+    if abs(crot) > 1e-5 {
+        let cc = cos(crot); let cs = sin(crot);
+        let cx = p.x * canvas_aspect; let cy = p.y;
+        p = vec2<f32>((cx * cc - cy * cs) / canvas_aspect, cx * cs + cy * cc);
+    }
     var out: VsOut; out.pos = vec4<f32>(p, 0.0, 1.0); out.uv = uvs[vid]; return out; }
 @fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let tex = textureSample(t_src, s_linear, in.uv);

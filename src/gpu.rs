@@ -77,6 +77,17 @@ pub struct ReadTicket {
     rx: mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
 }
 
+enum FxStep {
+    Shader(wgpu::RenderPipeline, u32),
+    Bloom(u32),
+}
+
+pub struct BloomMip {
+    _tex: wgpu::Texture,
+    pub view: wgpu::TextureView,
+    pub bg: wgpu::BindGroup,
+}
+
 pub struct Engine {
     pub device: wgpu::Device, pub queue: wgpu::Queue,
     pub width: u32, pub height: u32,
@@ -105,6 +116,13 @@ pub struct Engine {
     pub trans_prev: wgpu::Texture,
     pub trans_prev_view: wgpu::TextureView,
     pub trans_prev_valid: bool,
+    pub bloom_prefilter: wgpu::RenderPipeline,
+    pub bloom_down: wgpu::RenderPipeline,
+    pub bloom_up: wgpu::RenderPipeline,
+    pub bloom_combine: wgpu::RenderPipeline,
+    pub bloom_mips: Vec<BloomMip>,
+    pub bloom_combine_a_bg: wgpu::BindGroup,
+    pub bloom_combine_b_bg: wgpu::BindGroup,
 }
 
 pub fn make_buffer(device: &wgpu::Device, size: u64, uniform: bool) -> wgpu::Buffer {
@@ -114,19 +132,88 @@ pub fn make_buffer(device: &wgpu::Device, size: u64, uniform: bool) -> wgpu::Buf
         mapped_at_creation: false })
 }
 
-fn make_tex(device: &wgpu::Device, w: u32, h: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
+fn make_tex_mips(
+    device: &wgpu::Device,
+    w: u32,
+    h: u32,
+    mip_level_count: u32,
+    format: wgpu::TextureFormat,
+    usage: wgpu::TextureUsages,
+) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("pv-tex"), size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
-        mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None })
+        label: Some("pv-tex"),
+        size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+        mip_level_count: mip_level_count.max(1),
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}
+
+fn make_tex(device: &wgpu::Device, w: u32, h: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
+    make_tex_mips(device, w, h, 1, format, usage)
+}
+
+struct DecodedTexture {
+    mips: Vec<(u32, u32, Vec<u8>)>,
+    aspect: f32,
+}
+
+fn decode_texture_with_mips(path: &str) -> anyhow::Result<DecodedTexture> {
+    let img = image::open(path).with_context(|| format!("open image {path}"))?;
+    let mut cur = img.to_rgba8();
+    let (w, h) = (cur.width(), cur.height());
+    let aspect = w as f32 / h.max(1) as f32;
+    let max_levels = (w.max(h).max(1).ilog2() + 1).min(6);
+    let mut mips = Vec::with_capacity(max_levels as usize);
+    mips.push((w, h, cur.as_raw().clone()));
+    let (mut cw, mut ch) = (w, h);
+    for _ in 1..max_levels {
+        if cw == 1 && ch == 1 { break; }
+        cw = (cw / 2).max(1);
+        ch = (ch / 2).max(1);
+        cur = image::imageops::resize(&cur, cw, ch, image::imageops::FilterType::Triangle);
+        mips.push((cw, ch, cur.as_raw().clone()));
+    }
+    Ok(DecodedTexture { mips, aspect })
+}
+
+fn upload_decoded_texture(device: &wgpu::Device, queue: &wgpu::Queue, dec: &DecodedTexture) -> (wgpu::TextureView, f32) {
+    let (w, h, _) = dec.mips[0];
+    let tex = make_tex_mips(
+        device,
+        w,
+        h,
+        dec.mips.len() as u32,
+        wgpu::TextureFormat::Rgba8UnormSrgb,
+        wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+    );
+    for (level, (mw, mh, raw)) in dec.mips.iter().enumerate() {
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &tex,
+                mip_level: level as u32,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            raw,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(mw * 4),
+                rows_per_image: Some(*mh),
+            },
+            wgpu::Extent3d { width: *mw, height: *mh, depth_or_array_layers: 1 },
+        );
+    }
+    (tex.create_view(&wgpu::TextureViewDescriptor::default()), dec.aspect)
 }
 
 pub fn upload_texture(device: &wgpu::Device, queue: &wgpu::Queue, path: &str) -> anyhow::Result<(wgpu::TextureView, f32)> {
-    let img = image::open(path).with_context(|| format!("open image {path}"))?;
-    let (w, h) = (img.width(), img.height());
-    let rgba = img.to_rgba8();
-    let tex = make_tex(device, w, h, wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
-    queue.write_texture(wgpu::TexelCopyTextureInfo { texture: &tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All }, rgba.as_raw(), wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) }, wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
-    Ok((tex.create_view(&wgpu::TextureViewDescriptor::default()), w as f32 / h.max(1) as f32))
+    let dec = decode_texture_with_mips(path)?;
+    Ok(upload_decoded_texture(device, queue, &dec))
 }
 
 fn make_layer_bg(
@@ -252,6 +339,25 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
     let transition_src = std::fs::read_to_string(format!("{shader_dir}/transition.wgsl")).context("read transition.wgsl")?;
     let transition_pipeline = build_pipeline_source(&device, &frame_layout, &transition_layout, &transition_src, "transition", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace)?;
 
+    // Dual Kawase bloom：4 级 mip（w/2 … w/16）
+    let mut bloom_mips: Vec<BloomMip> = Vec::new();
+    for i in 0..4u32 {
+        let mw = (width >> (i + 1)).max(1);
+        let mh = (height >> (i + 1)).max(1);
+        let tex = make_tex(&device, mw, mh, wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING);
+        let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+        let bg = make_layer_bg(&device, &layer_layout, &sampler, &layer_buf, layer_stride, &view, "pv-bloom-bg");
+        bloom_mips.push(BloomMip { _tex: tex, view, bg });
+    }
+    let bloom_combine_a_bg = make_transition_bg(&device, &transition_layout, &sampler, &layer_buf, layer_stride, &hdr_a_view, &bloom_mips[0].view, "pv-bloom-combine-a-bg");
+    let bloom_combine_b_bg = make_transition_bg(&device, &transition_layout, &sampler, &layer_buf, layer_stride, &hdr_b_view, &bloom_mips[0].view, "pv-bloom-combine-b-bg");
+    let bloom_src = std::fs::read_to_string(format!("{shader_dir}/bloom.wgsl")).context("read bloom.wgsl")?;
+    let bloom_combine_src = std::fs::read_to_string(format!("{shader_dir}/bloom_combine.wgsl")).context("read bloom_combine.wgsl")?;
+    let bloom_prefilter = build_pipeline_entry(&device, &frame_layout, &layer_layout, &bloom_src, "bloom-prefilter", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_prefilter")?;
+    let bloom_down = build_pipeline_entry(&device, &frame_layout, &layer_layout, &bloom_src, "bloom-down", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_down")?;
+    let bloom_up = build_pipeline_entry(&device, &frame_layout, &layer_layout, &bloom_src, "bloom-up", wgpu::TextureFormat::Rgba16Float, BlendMode::Add, "vs_main", "fs_up")?;
+    let bloom_combine = build_pipeline_entry(&device, &frame_layout, &transition_layout, &bloom_combine_src, "bloom-combine", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_main")?;
+
     let common_prefix = std::fs::read_to_string(format!("{shader_dir}/common.wgsl")).context("read common.wgsl")?;
     let tonemap_src = std::fs::read_to_string(format!("{shader_dir}/output_tonemap.wgsl")).context("read output_tonemap.wgsl")?;
     let tonemap_pipeline = build_pipeline(&device, &frame_layout, &layer_layout, &common_prefix, &tonemap_src, "tonemap", wgpu::TextureFormat::Rgba8Unorm, BlendMode::Replace)?;
@@ -270,7 +376,9 @@ fn init_from_adapter(adapter: &wgpu::Adapter, width: u32, height: u32, shader_di
         blank_bg, hdr_a_bg, hdr_b_bg, tex_bg_cache: HashMap::new(), tonemap_pipeline, pipeline_cache: HashMap::new(),
         common_prefix, shader_dir: shader_dir.to_string(), read_bufs, padded_row, particles,
         transition_layout, transition_pipeline, transition_from_a_bg, transition_from_b_bg,
-        trans_prev, trans_prev_view, trans_prev_valid: false })
+        trans_prev, trans_prev_view, trans_prev_valid: false,
+        bloom_prefilter, bloom_down, bloom_up, bloom_combine, bloom_mips,
+        bloom_combine_a_bg, bloom_combine_b_bg })
 }
 
 pub fn compile_shader_safe(device: &wgpu::Device, label: &str, source: &str) -> Result<wgpu::ShaderModule, String> {
@@ -285,13 +393,17 @@ pub fn build_pipeline(device: &wgpu::Device, fl: &wgpu::BindGroupLayout, ll: &wg
 }
 
 pub fn build_pipeline_source(device: &wgpu::Device, fl: &wgpu::BindGroupLayout, ll: &wgpu::BindGroupLayout, source: &str, label: &str, format: wgpu::TextureFormat, blend_mode: BlendMode) -> anyhow::Result<wgpu::RenderPipeline> {
+    build_pipeline_entry(device, fl, ll, source, label, format, blend_mode, "vs_main", "fs_main")
+}
+
+pub fn build_pipeline_entry(device: &wgpu::Device, fl: &wgpu::BindGroupLayout, ll: &wgpu::BindGroupLayout, source: &str, label: &str, format: wgpu::TextureFormat, blend_mode: BlendMode, vs_entry: &str, fs_entry: &str) -> anyhow::Result<wgpu::RenderPipeline> {
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: &[Some(fl), Some(ll)], immediate_size: 0 });
     let module = compile_shader_safe(device, label, source).map_err(|e| anyhow::anyhow!(e))?;
     let blend = blend_mode.to_wgpu();
     Ok(device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label), layout: Some(&layout),
-        vertex: wgpu::VertexState { module: &module, entry_point: Some("vs_main"), buffers: &[], compilation_options: Default::default() },
-        fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some("fs_main"), targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })], compilation_options: Default::default() }),
+        vertex: wgpu::VertexState { module: &module, entry_point: Some(vs_entry), buffers: &[], compilation_options: Default::default() },
+        fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some(fs_entry), targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })], compilation_options: Default::default() }),
         primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, ..Default::default() },
         depth_stencil: None, multisample: wgpu::MultisampleState { count: 1, mask: !0, alpha_to_coverage_enabled: false }, multiview_mask: None, cache: None }))
 }
@@ -330,6 +442,14 @@ impl Engine {
         self.hdr_b_bg = hdr_b_bg;
         self.transition_from_a_bg = trans_a;
         self.transition_from_b_bg = trans_b;
+        for m in self.bloom_mips.iter_mut() {
+            let bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &m.view, "pv-bloom-bg");
+            m.bg = bg;
+        }
+        let bloom_a = make_transition_bg(&self.device, &self.transition_layout, &self.sampler, &self.layer_buf, self.layer_stride, &self.hdr_a_view, &self.bloom_mips[0].view, "pv-bloom-combine-a-bg");
+        let bloom_b = make_transition_bg(&self.device, &self.transition_layout, &self.sampler, &self.layer_buf, self.layer_stride, &self.hdr_b_view, &self.bloom_mips[0].view, "pv-bloom-combine-b-bg");
+        self.bloom_combine_a_bg = bloom_a;
+        self.bloom_combine_b_bg = bloom_b;
         self.tex_bg_cache.clear();
     }
 
@@ -360,6 +480,50 @@ impl Engine {
         Ok(aspect)
     }
 
+    /// 多线程并行解码未缓存纹理并批量上传 GPU（避免播到新镜头时掉帧）
+    pub fn preload_textures(
+        &mut self,
+        paths: &[String],
+        tex_cache: &mut HashMap<String, (wgpu::TextureView, f32)>,
+    ) -> anyhow::Result<()> {
+        let mut todo: Vec<&str> = Vec::new();
+        for p in paths {
+            if !tex_cache.contains_key(p) && !todo.contains(&p.as_str()) {
+                todo.push(p.as_str());
+            }
+        }
+        if todo.is_empty() {
+            return Ok(());
+        }
+        let workers = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4)
+            .min(todo.len());
+        let chunk_size = todo.len().div_ceil(workers);
+        let decoded: Vec<anyhow::Result<(String, DecodedTexture)>> = std::thread::scope(|s| {
+            let handles: Vec<_> = todo
+                .chunks(chunk_size)
+                .map(|chunk| {
+                    s.spawn(move || {
+                        chunk
+                            .iter()
+                            .map(|&p| decode_texture_with_mips(p).map(|d| (p.to_string(), d)))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            handles.into_iter().flat_map(|h| h.join().expect("texture decode thread panicked")).collect()
+        });
+        for item in decoded {
+            let (path, dec) = item?;
+            let (view, aspect) = upload_decoded_texture(&self.device, &self.queue, &dec);
+            let bg = make_layer_bg(&self.device, &self.layer_layout, &self.sampler, &self.layer_buf, self.layer_stride, &view, "pv-tex-bg");
+            tex_cache.insert(path.clone(), (view, aspect));
+            self.tex_bg_cache.insert(path, bg);
+        }
+        Ok(())
+    }
+
     /// 编码 HDR 链（图层 → 粒子 → 后处理乒乓），返回最终源缓冲是否在 A 以及 tonemap uniform 偏移
     fn encode_hdr_passes(
         &mut self,
@@ -386,7 +550,8 @@ impl Engine {
             let shader = layer.shader.as_deref().unwrap_or("layer_blend.wgsl");
             let blend = BlendMode::from_str(&layer.blend);
             let pipeline = self.get_pipeline_with_blend(shader, blend)?;
-            let (tex_key, aspect) = if let Some(tp) = &layer.texture {
+            let tex_path: Option<String> = layer.sequence.as_ref().map(|s| s.frame_path(fu.shot_time)).or_else(|| layer.texture.clone());
+            let (tex_key, aspect) = if let Some(tp) = &tex_path {
                 let a = self.get_or_create_tex_bg(tp, tex_cache)?;
                 (Some(tp.clone()), a)
             } else {
@@ -405,14 +570,18 @@ impl Engine {
             layer_draws.push((pipeline, tex_key, dyn_off));
         }
 
-        // 2. 准备后处理列表 + 写入 staging
-        let mut fx_draws: Vec<(wgpu::RenderPipeline, u32)> = Vec::with_capacity(active_fx);
+        // 2. 准备后处理列表 + 写入 staging（bloom 走专用多级链）
+        let mut fx_draws: Vec<FxStep> = Vec::with_capacity(active_fx);
         for fx in &shot.post_effects {
             if !fx.enabled { continue; }
-            let pipeline = self.get_pipeline_with_blend(&fx.shader, BlendMode::Replace)?;
             let lu = LayerUniforms::from_parts([0.0, 0.0], [1.0, 1.0], 0.0, 1.0, 1.0, canvas_aspect, fx.eval_params(fu.shot_time));
             let dyn_off = self.push_layer_uniform(&lu);
-            fx_draws.push((pipeline, dyn_off));
+            if matches!(fx.shader.as_str(), "bloom" | "bloom.wgsl") {
+                fx_draws.push(FxStep::Bloom(dyn_off));
+            } else {
+                let pipeline = self.get_pipeline_with_blend(&fx.shader, BlendMode::Replace)?;
+                fx_draws.push(FxStep::Shader(pipeline, dyn_off));
+            }
         }
 
         // 2b. 转场 uniform（可选）
@@ -466,31 +635,39 @@ impl Engine {
 
         // Pass 3: 后处理乒乓（复用预建 hdr_a_bg / hdr_b_bg，零 BindGroup 分配）
         let mut src_is_a = true;
-        for (pipeline, dyn_off) in &fx_draws {
-            let (src_bg, dst_view) = if src_is_a {
-                (&self.hdr_a_bg, &self.hdr_b_view)
-            } else {
-                (&self.hdr_b_bg, &self.hdr_a_view)
-            };
-            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("pv-fx"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: dst_view,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
-                    depth_slice: None,
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            pass.set_pipeline(pipeline);
-            pass.set_bind_group(0, &self.frame_bg, &[]);
-            pass.set_bind_group(1, src_bg, &[*dyn_off]);
-            pass.draw(0..3, 0..1);
-            drop(pass);
-            src_is_a = !src_is_a;
+        for step in &fx_draws {
+            match step {
+                FxStep::Bloom(dyn_off) => {
+                    self.encode_bloom(enc, src_is_a, *dyn_off);
+                    src_is_a = !src_is_a;
+                }
+                FxStep::Shader(pipeline, dyn_off) => {
+                    let (src_bg, dst_view) = if src_is_a {
+                        (&self.hdr_a_bg, &self.hdr_b_view)
+                    } else {
+                        (&self.hdr_b_bg, &self.hdr_a_view)
+                    };
+                    let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("pv-fx"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: dst_view,
+                            resolve_target: None,
+                            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
+                            depth_slice: None,
+                        })],
+                        depth_stencil_attachment: None,
+                        timestamp_writes: None,
+                        occlusion_query_set: None,
+                        multiview_mask: None,
+                    });
+                    pass.set_pipeline(pipeline);
+                    pass.set_bind_group(0, &self.frame_bg, &[]);
+                    pass.set_bind_group(1, src_bg, &[*dyn_off]);
+                    pass.draw(0..3, 0..1);
+                    drop(pass);
+                    src_is_a = !src_is_a;
+                }
+            }
         }
 
         // Pass 3b: HDR 转场（上一镜头尾帧 × 当前镜头）
@@ -532,6 +709,81 @@ impl Engine {
             self.trans_prev_valid = true;
         }
         Ok((src_is_a, tonemap_off))
+    }
+
+    /// Dual Kawase bloom：prefilter → 4 级 down → 逐级 up（Add）→ combine 回 HDR
+    fn encode_bloom(&self, enc: &mut wgpu::CommandEncoder, src_is_a: bool, off: u32) {
+        let (src_bg, other_view) = if src_is_a {
+            (&self.hdr_a_bg, &self.hdr_b_view)
+        } else {
+            (&self.hdr_b_bg, &self.hdr_a_view)
+        };
+
+        // prefilter: HDR → mip0
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("pv-bloom-prefilter"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &self.bloom_mips[0].view, resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
+                    depth_slice: None,
+                })],
+                depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None, multiview_mask: None,
+            });
+            pass.set_pipeline(&self.bloom_prefilter);
+            pass.set_bind_group(0, &self.frame_bg, &[]);
+            pass.set_bind_group(1, src_bg, &[off]);
+            pass.draw(0..3, 0..1);
+        }
+        // down: mip0 → mip1 → mip2 → mip3
+        for i in 0..self.bloom_mips.len() - 1 {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("pv-bloom-down"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &self.bloom_mips[i + 1].view, resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
+                    depth_slice: None,
+                })],
+                depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None, multiview_mask: None,
+            });
+            pass.set_pipeline(&self.bloom_down);
+            pass.set_bind_group(0, &self.frame_bg, &[]);
+            pass.set_bind_group(1, &self.bloom_mips[i].bg, &[off]);
+            pass.draw(0..3, 0..1);
+        }
+        // up: mip3 → mip2 → mip1 → mip0（叠加）
+        for i in (1..self.bloom_mips.len()).rev() {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("pv-bloom-up"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &self.bloom_mips[i - 1].view, resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                    depth_slice: None,
+                })],
+                depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None, multiview_mask: None,
+            });
+            pass.set_pipeline(&self.bloom_up);
+            pass.set_bind_group(0, &self.frame_bg, &[]);
+            pass.set_bind_group(1, &self.bloom_mips[i].bg, &[off]);
+            pass.draw(0..3, 0..1);
+        }
+        // combine: HDR + mip0 → 另一个 HDR
+        let combine_bg = if src_is_a { &self.bloom_combine_a_bg } else { &self.bloom_combine_b_bg };
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("pv-bloom-combine"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: other_view, resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
+                    depth_slice: None,
+                })],
+                depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None, multiview_mask: None,
+            });
+            pass.set_pipeline(&self.bloom_combine);
+            pass.set_bind_group(0, &self.frame_bg, &[]);
+            pass.set_bind_group(1, combine_bg, &[off]);
+            pass.draw(0..3, 0..1);
+        }
     }
 
     /// 编码并提交整帧渲染，将结果拷贝到 `read_bufs[slot]` 并立即挂起异步 map
@@ -675,11 +927,23 @@ impl Engine {
             &self.device, &self.frame_layout, &self.transition_layout,
             &transition_src, "transition", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace,
         )?;
+        let bloom_src = std::fs::read_to_string(format!("{}/bloom.wgsl", self.shader_dir))
+            .context("read bloom.wgsl")?;
+        let bloom_combine_src = std::fs::read_to_string(format!("{}/bloom_combine.wgsl", self.shader_dir))
+            .context("read bloom_combine.wgsl")?;
+        let new_bloom_prefilter = build_pipeline_entry(&self.device, &self.frame_layout, &self.layer_layout, &bloom_src, "bloom-prefilter", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_prefilter")?;
+        let new_bloom_down = build_pipeline_entry(&self.device, &self.frame_layout, &self.layer_layout, &bloom_src, "bloom-down", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_down")?;
+        let new_bloom_up = build_pipeline_entry(&self.device, &self.frame_layout, &self.layer_layout, &bloom_src, "bloom-up", wgpu::TextureFormat::Rgba16Float, BlendMode::Add, "vs_main", "fs_up")?;
+        let new_bloom_combine = build_pipeline_entry(&self.device, &self.frame_layout, &self.transition_layout, &bloom_combine_src, "bloom-combine", wgpu::TextureFormat::Rgba16Float, BlendMode::Replace, "vs_main", "fs_main")?;
 
         self.common_prefix = new_common;
         self.tonemap_pipeline = new_tonemap;
         self.particles = new_particles;
         self.transition_pipeline = new_transition;
+        self.bloom_prefilter = new_bloom_prefilter;
+        self.bloom_down = new_bloom_down;
+        self.bloom_up = new_bloom_up;
+        self.bloom_combine = new_bloom_combine;
         self.pipeline_cache.clear(); // 其余图层/后处理着色器在下一帧按需重新编译
         Ok(new_present)
     }
@@ -799,8 +1063,19 @@ pub fn calc_padded_bytes_per_row(width: u32) -> (u32, u32) {
     let unpadded = width * 4; let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     (unpadded, unpadded.div_ceil(align) * align) }
 pub fn copy_unpadded_frame(mapped: &[u8], width: u32, height: u32, padded: u32, dst: &mut Vec<u8>) {
-    let unpadded = width * 4; dst.clear(); dst.reserve((unpadded * height) as usize);
-    for row in 0..height as usize { let s = row * padded as usize; dst.extend_from_slice(&mapped[s..s + unpadded as usize]); } }
+    let unpadded = width * 4;
+    let total = (unpadded * height) as usize;
+    dst.clear();
+    dst.reserve(total);
+    if padded == unpadded {
+        dst.extend_from_slice(&mapped[..total]);
+        return;
+    }
+    for row in 0..height as usize {
+        let s = row * padded as usize;
+        dst.extend_from_slice(&mapped[s..s + unpadded as usize]);
+    }
+}
 
 #[cfg(test)]
 mod tests {
