@@ -97,6 +97,8 @@ impl App {
                     self.audio_player = None;
                     self.ensure_audio();
                 }
+                // 路径没变但 start_offset 改了也要重新对齐
+                self.seek_audio(self.cur_frame);
                 self.needs_redraw = true;
                 eprintln!("[preview] reloaded scene: {}", self.scene_path);
             }
@@ -152,7 +154,9 @@ impl App {
 
     fn seek_audio(&self, frame: usize) {
         let Some(ap) = &self.audio_player else { return };
-        let secs = frame as f64 / self.scene.canvas.fps.max(1.0) as f64;
+        // 音频文件从 start_offset 处对应画面第 0 帧（与音频分析一致）
+        let offset = self.scene.audio.as_ref().map_or(0.0, |a| a.start_offset.max(0.0)) as f64;
+        let secs = offset + frame as f64 / self.scene.canvas.fps.max(1.0) as f64;
         if let Err(e) = ap.player.try_seek(Duration::from_secs_f64(secs)) {
             eprintln!("[preview] audio seek failed: {e}");
         }
