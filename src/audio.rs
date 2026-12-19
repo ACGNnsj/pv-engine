@@ -30,6 +30,8 @@ fn percentile98(v: &[f32]) -> f32 {
 }
 
 pub fn analyze(path: Option<&str>, fps: f32, fft_size: usize, smoothing: f32, start_offset: f32, n_frames: usize) -> Vec<FrameFeat> {
+    // smoothing >= 1.0 会让 EMA 永远锁死在 0（或负值），外部 JSON 误填时钳制
+    let smoothing = smoothing.clamp(0.0, 0.999);
     let zero = vec![FrameFeat::default(); n_frames];
     let Some(path) = path else { return zero };
     let Ok((samples, sr)) = read_mono(path) else {
@@ -170,6 +172,8 @@ mod tests {
         }
         w.finalize().unwrap();
         let out = analyze(Some(path.to_str().unwrap()), 24.0, 1024, 0.75, 0.0, 24);
+        // smoothing >= 1.0 必须被钳制，否则 EMA 锁死为 0 或负值
+        let out_hi = analyze(Some(path.to_str().unwrap()), 24.0, 1024, 1.5, 0.0, 24);
         let _ = std::fs::remove_file(&path);
 
         assert_eq!(out.len(), 24);
@@ -179,6 +183,10 @@ mod tests {
         assert!(out.iter().all(|f| f.bass.is_finite() && (0.0..=1.0).contains(&f.bass)));
         let mean_bass = out.iter().map(|f| f.bass).sum::<f32>() / out.len() as f32;
         assert!(mean_bass > 0.3, "110Hz 正弦应主要落在 bass 段, got {mean_bass}");
+        // 钳到 0.999 后 EMA 上升很慢（≈0.024/24 帧），但必须为正且不为负
+        let mean_bass_hi = out_hi.iter().map(|f| f.bass).sum::<f32>() / out_hi.len() as f32;
+        assert!(mean_bass_hi > 0.0, "smoothing 1.5 钳制后仍应有正响应, got {mean_bass_hi}");
+        assert!(out_hi.iter().all(|f| f.bass >= 0.0));
     }
 
     #[test]

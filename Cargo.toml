@@ -3,8 +3,14 @@ name = "pv-engine"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+default = ["preview"]
+preview = ["dep:winit", "dep:notify"]
+
 [dependencies]
 wgpu = "31"
+winit = { version = "0.30", optional = true }
+notify = { version = "8", optional = true }
 encase = "0.13"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }

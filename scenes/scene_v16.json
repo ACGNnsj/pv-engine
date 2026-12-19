@@ -7,7 +7,7 @@
   "transparent_output": false
  },
  "audio": {
-  "path": "/home/acgmn/github/cosmo_desert_snow/audio/sabaku_no_yuki_105s.wav",
+  "path": "audio/sabaku_no_yuki_105s.wav",
   "fft_size": 2048,
   "smoothing": 0.75,
   "start_offset": 72.31
@@ -50,7 +50,7 @@
    "layers": [
     {
      "id": "a_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "texture": "assets/layers/v9A_sky.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.1,
      "pos": [
@@ -99,7 +99,7 @@
     },
     {
      "id": "a_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "texture": "assets/layers/v9A_dune.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -148,7 +148,7 @@
     },
     {
      "id": "a_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "texture": "assets/layers/v9A_finalblow_sand.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -184,7 +184,7 @@
     },
     {
      "id": "A1_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_あなたが.png",
+     "texture": "assets/layers/typo_v16_あなたが.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -248,7 +248,7 @@
     },
     {
      "id": "a_boy",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "texture": "assets/layers/v9A_finalblow_boy.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.82,
      "pos": [
@@ -284,7 +284,7 @@
     },
     {
      "id": "a_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "texture": "assets/layers/v9A_finalblow_girl.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -439,7 +439,7 @@
    "layers": [
     {
      "id": "a_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "texture": "assets/layers/v9A_sky.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.1,
      "pos": [
@@ -488,7 +488,7 @@
     },
     {
      "id": "a_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "texture": "assets/layers/v9A_dune.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -537,7 +537,7 @@
     },
     {
      "id": "a_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "texture": "assets/layers/v9A_finalblow_sand.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -573,7 +573,7 @@
     },
     {
      "id": "A2_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_あなたが.png",
+     "texture": "assets/layers/typo_v16_あなたが.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -596,7 +596,7 @@
     },
     {
      "id": "a_boy",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "texture": "assets/layers/v9A_finalblow_boy.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.82,
      "pos": [
@@ -640,7 +640,7 @@
     },
     {
      "id": "a_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "texture": "assets/layers/v9A_finalblow_girl.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -807,7 +807,7 @@
    "layers": [
     {
      "id": "a_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "texture": "assets/layers/v9A_sky.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.1,
      "pos": [
@@ -856,7 +856,7 @@
     },
     {
      "id": "a_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "texture": "assets/layers/v9A_dune.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -905,7 +905,7 @@
     },
     {
      "id": "a_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "texture": "assets/layers/v9A_finalblow_sand.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -941,7 +941,7 @@
     },
     {
      "id": "A3_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_欲しいと.png",
+     "texture": "assets/layers/typo_v16_欲しいと.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -1005,7 +1005,7 @@
     },
     {
      "id": "a_boy",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "texture": "assets/layers/v9A_finalblow_boy.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.82,
      "pos": [
@@ -1041,7 +1041,7 @@
     },
     {
      "id": "a_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "texture": "assets/layers/v9A_finalblow_girl.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -1205,7 +1205,7 @@
    "layers": [
     {
      "id": "a_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_sky.png",
+     "texture": "assets/layers/v9A_sky.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.1,
      "pos": [
@@ -1254,7 +1254,7 @@
     },
     {
      "id": "a_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_dune.png",
+     "texture": "assets/layers/v9A_dune.png",
      "shader": "bg_air.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -1303,7 +1303,7 @@
     },
     {
      "id": "a_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_sand.png",
+     "texture": "assets/layers/v9A_finalblow_sand.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.8,
      "pos": [
@@ -1339,7 +1339,7 @@
     },
     {
      "id": "A4_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_欲しいと.png",
+     "texture": "assets/layers/typo_v16_欲しいと.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -1362,7 +1362,7 @@
     },
     {
      "id": "a_boy",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_boy.png",
+     "texture": "assets/layers/v9A_finalblow_boy.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.82,
      "pos": [
@@ -1398,7 +1398,7 @@
     },
     {
      "id": "a_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9A_finalblow_girl.png",
+     "texture": "assets/layers/v9A_finalblow_girl.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -1566,7 +1566,7 @@
    "layers": [
     {
      "id": "b_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_dissolve_sky.png",
+     "texture": "assets/layers/v9B_dissolve_sky.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -1629,7 +1629,7 @@
     },
     {
      "id": "b_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_dissolve_dune.png",
+     "texture": "assets/layers/v9B_dissolve_dune.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -1692,7 +1692,7 @@
     },
     {
      "id": "b_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sand.png",
+     "texture": "assets/layers/v9B3_sand.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -1729,7 +1729,7 @@
     },
     {
      "id": "B1_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_叫べば.png",
+     "texture": "assets/layers/typo_v16_叫べば.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -1793,7 +1793,7 @@
     },
     {
      "id": "b_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_char.png",
+     "texture": "assets/layers/v9B3_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -1961,7 +1961,7 @@
    "layers": [
     {
      "id": "b1_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_sky.png",
+     "texture": "assets/layers/v9B_mid1_sky.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -2026,7 +2026,7 @@
     },
     {
      "id": "b1_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_dune.png",
+     "texture": "assets/layers/v9B_mid1_dune.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -2091,7 +2091,7 @@
     },
     {
      "id": "b1_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_sand.png",
+     "texture": "assets/layers/v9B_mid1_sand.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -2129,7 +2129,7 @@
     },
     {
      "id": "B2_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_叫べば.png",
+     "texture": "assets/layers/typo_v16_叫べば.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -2152,7 +2152,7 @@
     },
     {
      "id": "b1_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid1_char.png",
+     "texture": "assets/layers/v9B_mid1_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -2326,7 +2326,7 @@
    "layers": [
     {
      "id": "b2_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_sky.png",
+     "texture": "assets/layers/v9B_mid2_sky.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -2391,7 +2391,7 @@
     },
     {
      "id": "b2_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_dune.png",
+     "texture": "assets/layers/v9B_mid2_dune.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -2456,7 +2456,7 @@
     },
     {
      "id": "b2_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_sand.png",
+     "texture": "assets/layers/v9B_mid2_sand.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -2494,7 +2494,7 @@
     },
     {
      "id": "B3_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_この心は.png",
+     "texture": "assets/layers/typo_v16_この心は.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -2558,7 +2558,7 @@
     },
     {
      "id": "b2_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B_mid2_char.png",
+     "texture": "assets/layers/v9B_mid2_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -2736,7 +2736,7 @@
    "layers": [
     {
      "id": "b3_sky",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sky.png",
+     "texture": "assets/layers/v9B3_sky.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -2799,7 +2799,7 @@
     },
     {
      "id": "b3_dune",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_dune.png",
+     "texture": "assets/layers/v9B3_dune.png",
      "shader": "bg_air.wgsl",
      "opacity": 1,
      "scale": [
@@ -2862,7 +2862,7 @@
     },
     {
      "id": "b3_sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sand.png",
+     "texture": "assets/layers/v9B3_sand.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -2899,7 +2899,7 @@
     },
     {
      "id": "B4_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_この心は.png",
+     "texture": "assets/layers/typo_v16_この心は.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -2922,7 +2922,7 @@
     },
     {
      "id": "b3_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_char.png",
+     "texture": "assets/layers/v9B3_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -3086,7 +3086,7 @@
    "layers": [
     {
      "id": "c1_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_bg.png",
+     "texture": "assets/layers/v9C2_street_bg.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.2,
      "pos": [
@@ -3122,7 +3122,7 @@
     },
     {
      "id": "c1_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_fx.png",
+     "texture": "assets/layers/v9C2_street_fx.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.55,
      "pos": [
@@ -3158,7 +3158,7 @@
     },
     {
      "id": "C1a_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_砂漠を.png",
+     "texture": "assets/layers/typo_v16_砂漠を.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -3222,7 +3222,7 @@
     },
     {
      "id": "c1_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_char.png",
+     "texture": "assets/layers/v9C2_street_char.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -3367,7 +3367,7 @@
    "layers": [
     {
      "id": "c1_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_bg.png",
+     "texture": "assets/layers/v9C2_street_bg.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.2,
      "pos": [
@@ -3403,7 +3403,7 @@
     },
     {
      "id": "c1_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_fx.png",
+     "texture": "assets/layers/v9C2_street_fx.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.55,
      "pos": [
@@ -3439,7 +3439,7 @@
     },
     {
      "id": "C1b_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_白く.png",
+     "texture": "assets/layers/typo_v16_白く.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -3503,7 +3503,7 @@
     },
     {
      "id": "c1_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C2_street_char.png",
+     "texture": "assets/layers/v9C2_street_char.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -3652,7 +3652,7 @@
    "layers": [
     {
      "id": "c2_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_bg.png",
+     "texture": "assets/layers/v9C_room_bg.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.2,
      "pos": [
@@ -3688,7 +3688,7 @@
     },
     {
      "id": "c2_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_fx.png",
+     "texture": "assets/layers/v9C_room_fx.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.55,
      "pos": [
@@ -3724,7 +3724,7 @@
     },
     {
      "id": "C2a_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_雪に.png",
+     "texture": "assets/layers/typo_v16_雪に.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -3788,7 +3788,7 @@
     },
     {
      "id": "c2_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_char.png",
+     "texture": "assets/layers/v9C_room_char.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -3937,7 +3937,7 @@
    "layers": [
     {
      "id": "c2_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_bg.png",
+     "texture": "assets/layers/v9C_room_bg.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.2,
      "pos": [
@@ -3973,7 +3973,7 @@
     },
     {
      "id": "c2_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_fx.png",
+     "texture": "assets/layers/v9C_room_fx.png",
      "shader": "layer_blend.wgsl",
      "parallax": 0.55,
      "pos": [
@@ -4009,7 +4009,7 @@
     },
     {
      "id": "C2b_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_染める.png",
+     "texture": "assets/layers/typo_v16_染める.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -4073,7 +4073,7 @@
     },
     {
      "id": "c2_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9C_room_char.png",
+     "texture": "assets/layers/v9C_room_char.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1.12,
      "pos": [
@@ -4222,7 +4222,7 @@
    "layers": [
     {
      "id": "d1_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_bg.png",
+     "texture": "assets/layers/v9D_mid1_bg.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4239,7 +4239,7 @@
     },
     {
      "id": "d1_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_fx.png",
+     "texture": "assets/layers/v9D_mid1_fx.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4256,7 +4256,7 @@
     },
     {
      "id": "D1_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_から.png",
+     "texture": "assets/layers/typo_v16_から.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -4320,7 +4320,7 @@
     },
     {
      "id": "d1_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_char.png",
+     "texture": "assets/layers/v9D_mid1_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4510,7 +4510,7 @@
    "layers": [
     {
      "id": "d1_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_bg.png",
+     "texture": "assets/layers/v9D_mid1_bg.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4527,7 +4527,7 @@
     },
     {
      "id": "d1_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_fx.png",
+     "texture": "assets/layers/v9D_mid1_fx.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4544,7 +4544,7 @@
     },
     {
      "id": "D2_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_から.png",
+     "texture": "assets/layers/typo_v16_から.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -4567,7 +4567,7 @@
     },
     {
      "id": "d1_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid1_char.png",
+     "texture": "assets/layers/v9D_mid1_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4757,7 +4757,7 @@
    "layers": [
     {
      "id": "d2_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid2_bg.png",
+     "texture": "assets/layers/v9D_mid2_bg.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4816,7 +4816,7 @@
     },
     {
      "id": "d2_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid2_fx.png",
+     "texture": "assets/layers/v9D_mid2_fx.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -4854,7 +4854,7 @@
     },
     {
      "id": "D3_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_雪に染めるから.png",
+     "texture": "assets/layers/typo_v16_雪に染めるから.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -4918,7 +4918,7 @@
     },
     {
      "id": "d2_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_mid2_char.png",
+     "texture": "assets/layers/v9D_mid2_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5133,7 +5133,7 @@
    "layers": [
     {
      "id": "d_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_bg.png",
+     "texture": "assets/layers/v9D_stepout_bg.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5176,7 +5176,7 @@
     },
     {
      "id": "d_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_fx.png",
+     "texture": "assets/layers/v9D_stepout_fx.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5206,7 +5206,7 @@
     },
     {
      "id": "D4_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_雪に染めるから_v.png",
+     "texture": "assets/layers/typo_v16_雪に染めるから_v.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [
@@ -5270,7 +5270,7 @@
     },
     {
      "id": "d_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_char.png",
+     "texture": "assets/layers/v9D_stepout_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5499,7 +5499,7 @@
    "layers": [
     {
      "id": "d_bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_bg.png",
+     "texture": "assets/layers/v9D_stepout_bg.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5558,7 +5558,7 @@
     },
     {
      "id": "d_fx",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_fx.png",
+     "texture": "assets/layers/v9D_stepout_fx.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5596,7 +5596,7 @@
     },
     {
      "id": "d_char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9D_stepout_char.png",
+     "texture": "assets/layers/v9D_stepout_char.png",
      "shader": "layer_blend.wgsl",
      "opacity": 1,
      "scale": [
@@ -5634,7 +5634,7 @@
     },
     {
      "id": "D5_text",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/typo_v16_d5_title.png",
+     "texture": "assets/layers/typo_v16_d5_title.png",
      "shader": "text_reveal.wgsl",
      "parallax": 0.0,
      "pos": [

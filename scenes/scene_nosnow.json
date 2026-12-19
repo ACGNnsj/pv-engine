@@ -7,7 +7,7 @@
     "transparent_output": false
   },
   "audio": {
-    "path": "/home/acgmn/github/cosmo_desert_snow/audio/sabaku_no_yuki_105s.wav",
+    "path": "audio/sabaku_no_yuki_105s.wav",
     "fft_size": 2048,
     "smoothing": 0.75,
     "start_offset": 72.31
@@ -50,7 +50,7 @@
       "layers": [
         {
           "id": "a",
-          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9A_finalblow_00001_.png",
+          "texture": "shots/keyframes_hand/v9A_finalblow_00001_.png",
           "shader": "layer_blend.wgsl",
           "parallax": 1,
           "pos": [
@@ -85,7 +85,7 @@
         },
         {
           "shader": "boil_lines.wgsl",
-          "enabled": true,
+          "enabled": false,
           "params": [
             1.6,
             14,
@@ -142,7 +142,7 @@
       "layers": [
         {
           "id": "b",
-          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9B3_dissolve_00001_.png",
+          "texture": "shots/keyframes_hand/v9B3_dissolve_00001_.png",
           "shader": "layer_blend.wgsl",
           "parallax": 1,
           "pos": [
@@ -167,7 +167,7 @@
       "post_effects": [
         {
           "shader": "boil_lines.wgsl",
-          "enabled": true,
+          "enabled": false,
           "params": [
             2.2,
             12,
@@ -224,7 +224,7 @@
       "layers": [
         {
           "id": "c1",
-          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9C2_street_00001_.png",
+          "texture": "shots/keyframes_hand/v9C2_street_00001_.png",
           "shader": "layer_blend.wgsl",
           "parallax": 1,
           "pos": [
@@ -249,7 +249,7 @@
       "post_effects": [
         {
           "shader": "boil_lines.wgsl",
-          "enabled": true,
+          "enabled": false,
           "params": [
             1.4,
             16,
@@ -306,7 +306,7 @@
       "layers": [
         {
           "id": "c2",
-          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9C_room_00001_.png",
+          "texture": "shots/keyframes_hand/v9C_room_00001_.png",
           "shader": "layer_blend.wgsl",
           "parallax": 1,
           "pos": [
@@ -331,7 +331,7 @@
       "post_effects": [
         {
           "shader": "boil_lines.wgsl",
-          "enabled": true,
+          "enabled": false,
           "params": [
             1.4,
             16,
@@ -388,7 +388,7 @@
       "layers": [
         {
           "id": "d",
-          "texture": "/home/acgmn/github/cosmo_desert_snow/shots/keyframes_hand/v9D_stepout_00001_.png",
+          "texture": "shots/keyframes_hand/v9D_stepout_00001_.png",
           "shader": "layer_blend.wgsl",
           "parallax": 1,
           "pos": [
@@ -413,7 +413,7 @@
       "post_effects": [
         {
           "shader": "boil_lines.wgsl",
-          "enabled": true,
+          "enabled": false,
           "params": [
             1.8,
             13,

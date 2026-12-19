@@ -7,6 +7,7 @@ Rust + wgpu + WGSL 的手书 / 动画 PV 渲染引擎：读取 scene JSON，逐�
 - 图层合成：位置 / 缩放 / 旋转 / 不透明度关键帧，支持线性、`ease_in`、`ease_out`、`ease_in_out`、`cubic_bezier`
 - 混合模式：`normal`、`add`、`screen`、`multiply`
 - WGSL 后处理链：调色、扬沙、雪、沸线、魔眼、沙尘、挂坠辉光、沙化雪
+- HDR 线性空间 GPU 转场：`flash`、`cross`、`wipe`、`slide`、`radial`（径向模糊闪切）、`chroma`（色散推进）
 - GPU 粒子：Compute 模拟 + Instanced 绘制，按镜头 ID 确定性播种，抽帧可快进
 - 音频特征：`bass` / `mid` / `high` / `beat_pulse`（频谱通量起音检测）
 - 无头渲染、单帧抽帧、透明通道输出
@@ -31,20 +32,28 @@ cargo build --release
 整片渲染（不透明 MP4）：
 
 ```bash
-cargo run --release -- render --scene scene_v16b.json --out-dir renders
+cargo run --release -- render --scene scenes/scene_v16b.json --assets-dir .. --out-dir renders
 ```
 
 单帧抽帧（PNG 自查）：
 
 ```bash
-cargo run --release -- render --scene scene_v16b.json --frame 300 --out renders/check_300.png
+cargo run --release -- render --scene scenes/scene_v16b.json --assets-dir .. --frame 300 --out renders/check_300.png
 ```
 
 透明通道（ProRes 4444 MOV）：
 
 ```bash
-cargo run --release -- render --scene scene_v16b.json --transparent --out-dir renders
+cargo run --release -- render --scene scenes/scene_v16b.json --assets-dir .. --transparent --out-dir renders
 ```
+
+预览窗（`preview` feature，默认开启）：
+
+```bash
+cargo run --release -- preview --scene scenes/scene_v16b.json --assets-dir .. --frame 120
+```
+
+`--assets-dir`：场景里纹理与音轨相对路径的根目录；省略时按场景文件所在目录解析。场景文件已收拢到 `scenes/`，路径不再写死本机绝对路径。
 
 编译校验全部着色器：
 
@@ -74,7 +83,8 @@ cargo run --release -- check-shaders
 - `canvas`：画布尺寸、帧率、时长、是否默认透明输出。
 - `audio`（可选）：`path`、`fft_size`、`smoothing`、`start_offset`（音轨从第几秒起算）。
 - `shots[]`：`id`、`start`、`end`、`camera`、`layers`、`particles`、`transition`、`post_effects`。
-- `layers[]`：`id`、`texture`（相对 scene 文件的路径，可为 null）、`shader`、`parallax`、`pos`、`scale`、`rotation`、`opacity`、`blend`、`params`。
+- `layers[]`：`id`、`texture`（相对 `--assets-dir` 或场景目录的路径，可为 null）、`shader`、`parallax`、`pos`、`scale`、`rotation`、`opacity`、`blend`、`params`。
+- `transition`（可选）：`kind`（见转场列表）与 `dur`（秒），在镜头开头做 HDR 转场。
 - 动画值可写常量（`1.0`、`[0.2, 0.5]`），或关键帧数组：
 
 ```json
@@ -86,7 +96,7 @@ cargo run --release -- check-shaders
 
 ## 着色器
 
-`shaders/` 内：`bg_air`、`boil_lines`、`camera_breath`、`desert_wind`、`fg_dust`、`grade`、`gradient`、`layer_blend`、`magic_eye`、`output_tonemap`、`pendant_glow`、`sand_to_snow`、`snow_fall`、`snow_sim`、`snow_draw`、`text_reveal`、`water_ripple`，以及公共头 `common.wgsl`。
+`shaders/` 内：`bg_air`、`boil_lines`、`camera_breath`、`desert_wind`、`fg_dust`、`grade`、`gradient`、`layer_blend`、`magic_eye`、`output_tonemap`、`pendant_glow`、`sand_to_snow`、`snow_fall`、`snow_sim`、`snow_draw`、`text_reveal`、`transition`、`water_ripple`，以及公共头 `common.wgsl`。
 
 ## 测试
 
@@ -94,13 +104,14 @@ cargo run --release -- check-shaders
 cargo test
 ```
 
-覆盖：贝塞尔插值与关键帧边界、`AnimVec` 双层数组拒收、音频首帧/缺失文件边界、`copy_unpadded_frame` 的 256B 行对齐。
+覆盖：贝塞尔插值与关键帧边界、`AnimVec` 双层数组拒收、音频首帧/缺失文件边界、`copy_unpadded_frame` 的 256B 行对齐。CI（GitHub Actions）在 push/PR 时跑 `cargo test` 与 `cargo test --no-default-features`。
 
 ## 目录
 
 ```
-src/         main.rs spec.rs gpu.rs particles.rs audio.rs export.rs uniforms.rs
-shaders/     WGSL 图层 / 后处理 / 粒子着色器
-scene_*.json 示例与制作场景
+src/         main.rs spec.rs gpu.rs particles.rs preview.rs audio.rs export.rs uniforms.rs
+shaders/     WGSL 图层 / 后处理 / 粒子 / 转场着色器
+scenes/      示例与制作场景
 renders/     渲染产物（已被 .gitignore 排除）
+.github/     CI
 ```

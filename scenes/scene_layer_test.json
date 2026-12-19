@@ -30,7 +30,7 @@
    "layers": [
     {
      "id": "bg",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_bg.png",
+     "texture": "assets/layers/v9B3_bg.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1,
      "pos": [
@@ -78,50 +78,8 @@
      ]
     },
     {
-     "id": "sand",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_sand.png",
-     "shader": "layer_blend.wgsl",
-     "parallax": 1,
-     "pos": [
-      {
-       "t": 0,
-       "v": [
-        0,
-        0
-       ]
-      },
-      {
-       "t": 1.5,
-       "v": [
-        -0.045,
-        -0.02
-       ]
-      },
-      {
-       "t": 3,
-       "v": [
-        -0.09,
-        -0.035
-       ]
-      }
-     ],
-     "scale": [
-      1,
-      1
-     ],
-     "rotation": 0,
-     "opacity": 1,
-     "blend": "normal",
-     "params": [
-      0,
-      0,
-      0,
-      0
-     ]
-    },
-    {
      "id": "char",
-     "texture": "/home/acgmn/github/cosmo_desert_snow/assets/layers/v9B3_char.png",
+     "texture": "assets/layers/v9B3_fg.png",
      "shader": "layer_blend.wgsl",
      "parallax": 1,
      "pos": [

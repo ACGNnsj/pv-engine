@@ -231,7 +231,9 @@ fn cubic_bezier_y(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
 
 pub fn load_scene(path: &str) -> anyhow::Result<Scene> {
     let text = std::fs::read_to_string(path)?;
-    Ok(serde_json::from_str(&text)?)
+    let scene: Scene = serde_json::from_str(&text)?;
+    anyhow::ensure!(!scene.shots.is_empty(), "scene has no shots");
+    Ok(scene)
 }
 
 #[cfg(test)]
@@ -272,6 +274,16 @@ mod tests {
         assert_eq!(k.eval(1.0, [9.0; 2]), [2.0, 4.0]);
         assert_eq!(k.eval(-1.0, [9.0; 2]), [0.0, 0.0]);
         assert_eq!(k.eval(5.0, [9.0; 2]), [4.0, 8.0]);
+        assert!(serde_json::from_str::<AnimVec<2>>("[1,2,3]").is_err());
+    }
+
+    #[test]
+    fn empty_shot_list_is_rejected() {
+        let path = std::env::temp_dir().join("pv_spec_empty_scene.json");
+        std::fs::write(&path, r#"{"canvas":{"width":64,"height":64,"fps":24,"duration":1.0},"shots":[]}"#).unwrap();
+        let res = load_scene(path.to_str().unwrap());
+        let _ = std::fs::remove_file(&path);
+        assert!(res.is_err());
     }
 
     #[test]
