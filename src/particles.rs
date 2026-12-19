@@ -256,6 +256,7 @@ impl ParticleSystem {
         let src = std::fs::read_to_string(format!("{}/{}", self.shader_dir, name))
             .with_context(|| format!("read particle sim shader {name}"))?;
         let module = gpu::compile_shader_safe(device, name, &src).map_err(|e| anyhow::anyhow!(e))?;
+        let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some(name),
             layout: Some(&self.sim_pl_layout),
@@ -264,6 +265,9 @@ impl ParticleSystem {
             compilation_options: Default::default(),
             cache: None,
         });
+        if let Some(err) = pollster::block_on(guard.pop()) {
+            anyhow::bail!("particle sim pipeline error in {name}: {err}");
+        }
         self.sim_cache.insert(name.to_string(), pipeline);
         Ok(())
     }
@@ -287,6 +291,7 @@ impl ParticleSystem {
                 operation: wgpu::BlendOperation::Add,
             },
         };
+        let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(name),
             layout: Some(&self.draw_pl_layout),
@@ -315,6 +320,9 @@ impl ParticleSystem {
             multiview_mask: None,
             cache: None,
         });
+        if let Some(err) = pollster::block_on(guard.pop()) {
+            anyhow::bail!("particle draw pipeline error in {name}: {err}");
+        }
         self.draw_cache.insert(name.to_string(), pipeline);
         Ok(())
     }

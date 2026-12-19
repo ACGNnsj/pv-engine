@@ -98,7 +98,7 @@ impl App {
     fn sync_texture_watches(&mut self) {
         let mut dirs = Vec::new();
         for path in self.texture_paths() {
-            if let Some(dir) = Path::new(&path).parent().map(Path::to_path_buf) {
+            if let Some(dir) = Path::new(&path).parent().filter(|d| !d.as_os_str().is_empty()).map(Path::to_path_buf) {
                 if !dirs.contains(&dir) {
                     dirs.push(dir);
                 }
@@ -134,42 +134,25 @@ impl App {
                 };
                 let resolved_shots = Self::resolve_shots(&new_scene, &self.asset_base);
                 let (width, height) = Self::render_size(&new_scene, self.scale);
-                let rebuild_state = self.state.as_ref().is_some_and(|st| {
-                    st.eng.width != width || st.eng.height != height
-                });
-                let rebuilt_state = if rebuild_state {
-                    let Some(window) = self.state.as_ref().map(|st| st.window.clone()) else {
-                        self.reanchor_playback();
-                        return;
-                    };
-                    match gpu::init_with_surface(width, height, &self.shader_dir, window) {
-                        Ok(rebuilt) => Some(rebuilt),
-                        Err(e) => {
+                // 只重建离屏资源：同一窗口再建一个 Surface 在 Vulkan/DX12 会失败
+                if let Some(st) = &mut self.state {
+                    if st.eng.width != width || st.eng.height != height {
+                        if let Err(e) = st.eng.resize_canvas(width, height) {
                             eprintln!("[preview] canvas resize failed (keeping previous): {e:#}");
                             self.reanchor_playback();
                             return;
                         }
+                        st.tex_cache.clear();
+                        st.eng.tex_bg_cache.clear();
+                        st.cached_trans_prev = None;
                     }
-                } else {
-                    None
-                };
+                }
 
                 self.resolved_shots = resolved_shots;
                 self.scene = new_scene;
                 self.feats = feats;
                 self.total = total;
                 self.cur_frame = self.cur_frame.min(self.total.saturating_sub(1));
-                if let Some((eng, surface, config, present_pipeline)) = rebuilt_state {
-                    if let Some(st) = &mut self.state {
-                        st.eng = eng;
-                        st.surface = surface;
-                        st.config = config;
-                        st.present_pipeline = present_pipeline;
-                        st.tex_cache.clear();
-                        st.eng.tex_bg_cache.clear();
-                        st.cached_trans_prev = None;
-                    }
-                }
                 if let Some(st) = &mut self.state {
                     st.cached_trans_prev = None;
                     st.eng.set_audio_features(&self.feats);
@@ -243,14 +226,17 @@ impl App {
 
     fn seek_audio(&self, frame: usize) {
         let Some(ap) = &self.audio_player else { return };
+        let mut reinstalled = false;
         if ap.player.empty() {
             let Some(path) = &self.audio_path else { return };
             match std::fs::File::open(path) {
                 Ok(file) => match rodio::Decoder::new(file) {
                     Ok(decoder) => {
+                        // 保持暂停，先 seek 到目标位置再恢复播放，避免从 0s 漏出爆音
                         ap.player.append(decoder);
                         ap.player.set_volume(if self.muted { 0.0 } else { 1.0 });
-                        if self.playing { ap.player.play(); } else { ap.player.pause(); }
+                        ap.player.pause();
+                        reinstalled = true;
                     }
                     Err(e) => {
                         eprintln!("[preview] audio decode failed: {e}");
@@ -269,6 +255,7 @@ impl App {
         if let Err(e) = ap.player.try_seek(Duration::from_secs_f64(secs)) {
             eprintln!("[preview] audio seek failed: {e}");
         }
+        if reinstalled && self.playing { ap.player.play(); }
     }
 
     fn sync_audio_playback(&self) {
