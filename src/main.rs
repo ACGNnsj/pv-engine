@@ -21,9 +21,50 @@ fn check_shaders(dir: &str) -> anyhow::Result<()> {
     for e in std::fs::read_dir(dir)? { let e = e?; let n = e.file_name().to_string_lossy().to_string(); if n.ends_with(".wgsl") && n != "common.wgsl" && n != "output_tonemap.wgsl" && n != "snow_sim.wgsl" && n != "snow_draw.wgsl" { paths.push(n); } }
     paths.sort();
     for p in &paths { let _ = eng.get_pipeline(p)?; println!("OK {p}"); }
-    println!("{} shaders compiled", paths.len());
+    // gpu::init 已编译校验这三个，只是不经过 get_pipeline
+    for p in ["output_tonemap.wgsl", "snow_sim.wgsl", "snow_draw.wgsl"] { println!("OK {p} (via gpu::init)"); }
+    println!("{} shaders compiled", paths.len() + 3);
     Ok(()) }
 fn resolve(base: &str, p: &str) -> String { if base.is_empty() { return p.to_string(); } if std::path::Path::new(p).is_absolute() { p.to_string() } else { format!("{base}/{p}") } }
+
+struct PendingFrame {
+    shot_idx: usize,
+    shot_t: f32,
+    ticket: gpu::ReadTicket,
+}
+
+fn build_frame_uniforms(
+    scene: &spec::Scene,
+    shot: &spec::Shot,
+    t: f32,
+    shot_t: f32,
+    feats: &[audio::FrameFeat],
+    frame: usize,
+    transparent: bool,
+) -> FrameUniforms {
+    let (coff, cz) = match &shot.camera {
+        Some(c) => (c.eval_offset(shot_t), c.eval_zoom(shot_t)),
+        None => ([0.0, 0.0], 1.0),
+    };
+    let f = feats.get(frame).copied().unwrap_or_default();
+    FrameUniforms {
+        res_x: scene.canvas.width as f32,
+        res_y: scene.canvas.height as f32,
+        time: t,
+        shot_time: shot_t,
+        dt: 1.0 / scene.canvas.fps,
+        frame: frame as u32,
+        audio_bass: f.bass,
+        audio_mid: f.mid,
+        audio_high: f.high,
+        beat_pulse: f.pulse,
+        cam_x: coff[0],
+        cam_y: coff[1],
+        camera_zoom: cz,
+        transparent_out: if transparent { 1 } else { 0 },
+    }
+}
+
 fn render(scene_path: &str, only_frame: Option<u32>, out_arg: Option<String>, transparent_flag: bool, out_dir: &str) -> anyhow::Result<()> {
     let scene = spec::load_scene(scene_path)?;
     let base = std::path::Path::new(scene_path).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
@@ -57,24 +98,92 @@ fn render(scene_path: &str, only_frame: Option<u32>, out_arg: Option<String>, tr
             &format!("{out_dir}/preview.mp4"),
         ))?
     };
+
+    // 预先把所有图层的纹理路径解析好，避免每帧 shot.clone()
+    let mut resolved_shots = scene.shots.clone();
+    for s in &mut resolved_shots {
+        for l in &mut s.layers {
+            if let Some(tp) = &l.texture {
+                l.texture = Some(resolve(&base, tp));
+            }
+        }
+    }
+
+    let w = scene.canvas.width as usize;
+    let h = scene.canvas.height as usize;
+    let mut frame_buf: Vec<u8> = Vec::with_capacity(w * h * 4);
+    let mut prev_tail_cache: Option<(usize, Vec<u8>)> = None;
+    let mut pending: Option<PendingFrame> = None;
+
+    let flush_pending = |eng: &gpu::Engine,
+                             p: PendingFrame,
+                             next_shot_idx: Option<usize>,
+                             frame_buf: &mut Vec<u8>,
+                             prev_tail_cache: &mut Option<(usize, Vec<u8>)>,
+                             sink: &mut export::FfmpegSink|
+     -> anyhow::Result<()> {
+        eng.collect_readback(p.ticket, frame_buf)?;
+
+        // 如果下一帧切换了镜头，直接把当前回收的尾帧缓存下来，转场零额外渲染
+        if next_shot_idx.is_some_and(|ni| ni != p.shot_idx) {
+            *prev_tail_cache = Some((p.shot_idx, frame_buf.clone()));
+        }
+
+        let shot = &resolved_shots[p.shot_idx];
+        if let Some(tr) = &shot.transition {
+            if tr.dur > 0.0 && p.shot_t < tr.dur && p.shot_idx > 0 {
+                if let Some((cached_idx, pb)) = prev_tail_cache.as_ref() {
+                    if *cached_idx == p.shot_idx - 1 {
+                        let u = (p.shot_t / tr.dur).clamp(0.0, 1.0);
+                        let kind = if tr.kind.is_empty() { "flash" } else { tr.kind.as_str() };
+                        let blended = blend_frames(pb, frame_buf, kind, u, w, h);
+                        sink.write_frame(&blended)?;
+                        return Ok(());
+                    }
+                }
+            }
+        }
+        sink.write_frame(frame_buf)
+    };
+
     let t0 = Instant::now();
     for f in 0..total {
-        let bytes = render_one(&mut eng, &scene, &base, f, &feats, transparent, &mut tex_cache, &mut prev_tail_cache)?;
-        sink.write_frame(&bytes)?;
-        if f % 48 == 0 { eprintln!("[pv-engine] frame {f}/{total} {:.1}s", t0.elapsed().as_secs_f32()); }
+        let t = f as f32 / fps;
+        let idx = resolved_shots
+            .iter()
+            .position(|s| t >= s.start && t < s.end)
+            .unwrap_or(resolved_shots.len() - 1);
+        let shot = &resolved_shots[idx];
+        let shot_t = (t - shot.start).max(0.0);
+        let fu = build_frame_uniforms(&scene, shot, t, shot_t, &feats, f, transparent);
+
+        // 提交第 f 帧到 slot = f % 2（GPU 立刻开始干活）
+        let ticket = eng.submit_shot(shot, &fu, &mut tex_cache, f % 2)?;
+
+        // GPU 算第 f 帧的同时，CPU 回收并写第 f - 1 帧到 FFmpeg
+        if let Some(prev_p) = pending.replace(PendingFrame { shot_idx: idx, shot_t, ticket }) {
+            flush_pending(&eng, prev_p, Some(idx), &mut frame_buf, &mut prev_tail_cache, &mut sink)?;
+        }
+        if f % 48 == 0 {
+            eprintln!("[pv-engine] frame {f}/{total} {:.1}s", t0.elapsed().as_secs_f32());
+        }
+    }
+    // 冲刷最后一帧
+    if let Some(last_p) = pending.take() {
+        flush_pending(&eng, last_p, None, &mut frame_buf, &mut prev_tail_cache, &mut sink)?;
     }
     sink.finish()?;
     eprintln!("[pv-engine] done {} frames in {:.1}s", total, t0.elapsed().as_secs_f32());
-    Ok(()) }
+    Ok(())
+}
 
 fn render_shot_bytes(eng: &mut gpu::Engine, scene: &spec::Scene, base: &str, shot: &spec::Shot, t: f32, shot_t: f32, feats: &[audio::FrameFeat], frame: usize, transparent: bool, tex_cache: &mut HashMap<String, (wgpu::TextureView, f32)>) -> anyhow::Result<Vec<u8>> {
-    let (coff, cz) = match &shot.camera { Some(c) => (c.eval_offset(shot_t), c.eval_zoom(shot_t)), None => ([0.0, 0.0], 1.0) };
-    let f = feats.get(frame).copied().unwrap_or_default();
-    let fu = FrameUniforms { res_x: scene.canvas.width as f32, res_y: scene.canvas.height as f32, time: t, shot_time: shot_t, dt: 1.0 / scene.canvas.fps, frame: frame as u32, audio_bass: f.bass, audio_mid: f.mid, audio_high: f.high, beat_pulse: f.pulse, cam_x: coff[0], cam_y: coff[1], camera_zoom: cz, transparent_out: if transparent { 1 } else { 0 } };
+    let fu = build_frame_uniforms(scene, shot, t, shot_t, feats, frame, transparent);
     let mut s2 = shot.clone();
     for l in s2.layers.iter_mut() { if let Some(tp) = &l.texture { l.texture = Some(resolve(base, tp)); } }
-    eng.render_shot(&s2, &fu, tex_cache)?;
-    eng.readback() }
+    let mut buf = Vec::new();
+    eng.render_shot_sync(&s2, &fu, tex_cache, &mut buf)?;
+    Ok(buf) }
 
 fn blend_frames(prev: &[u8], cur: &[u8], kind: &str, u: f32, w: usize, h: usize) -> Vec<u8> {
     let mut out = vec![0u8; w * h * 4];
@@ -114,8 +223,8 @@ fn render_one(eng: &mut gpu::Engine, scene: &spec::Scene, base: &str, frame: usi
     let idx = scene.shots.iter().position(|s| t >= s.start && t < s.end).unwrap_or(scene.shots.len() - 1);
     let shot = &scene.shots[idx];
     let shot_t = (t - shot.start).max(0.0);
-    let mut bytes = render_shot_bytes(eng, scene, base, shot, t, shot_t, feats, frame, transparent, tex_cache)?;
-    if let Some(tr) = &shot.transition {
+    // 转场尾帧必须先于当前镜头渲染：否则当前镜头先播种粒子，上一镜头渲染又把粒子状态覆盖
+    let transition_tail = if let Some(tr) = &shot.transition {
         let dur = if tr.dur > 0.0 { tr.dur } else { 0.0 };
         if dur > 0.0 && shot_t < dur && idx > 0 {
             let prev_idx = idx - 1;
@@ -127,9 +236,14 @@ fn render_one(eng: &mut gpu::Engine, scene: &spec::Scene, base: &str, frame: usi
                 let rendered = render_shot_bytes(eng, scene, base, prev, p_end, p_end - prev.start, feats, p_frame, transparent, tex_cache)?;
                 *prev_tail_cache = Some((prev_idx, rendered));
             }
-            let pb = prev_tail_cache.as_ref().unwrap().1.as_slice();
-            let u = (shot_t / dur).clamp(0.0, 1.0);
-            let kind = if tr.kind.is_empty() { "flash" } else { tr.kind.as_str() };
-            bytes = blend_frames(pb, &bytes, kind, u, scene.canvas.width as usize, scene.canvas.height as usize);
-        } }
+            Some((dur, tr.kind.clone()))
+        } else { None }
+    } else { None };
+    let mut bytes = render_shot_bytes(eng, scene, base, shot, t, shot_t, feats, frame, transparent, tex_cache)?;
+    if let Some((dur, kind)) = transition_tail {
+        let pb = prev_tail_cache.as_ref().unwrap().1.as_slice();
+        let u = (shot_t / dur).clamp(0.0, 1.0);
+        let kind = if kind.is_empty() { "flash" } else { kind.as_str() };
+        bytes = blend_frames(pb, &bytes, kind, u, scene.canvas.width as usize, scene.canvas.height as usize);
+    }
     Ok(bytes) }

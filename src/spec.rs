@@ -233,3 +233,51 @@ pub fn load_scene(path: &str) -> anyhow::Result<Scene> {
     let text = std::fs::read_to_string(path)?;
     Ok(serde_json::from_str(&text)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bezier_endpoints_and_monotonic() {
+        let ctrl = Some([0.25, 0.1, 0.25, 1.0]);
+        assert!((ease_apply("cubic_bezier", 0.0, ctrl) - 0.0).abs() < 1e-4);
+        assert!((ease_apply("cubic_bezier", 1.0, ctrl) - 1.0).abs() < 1e-4);
+        let mut prev = -1.0;
+        for i in 0..=20 {
+            let y = ease_apply("cubic_bezier", i as f32 / 20.0, ctrl);
+            assert!(y >= prev - 1e-6, "bezier not monotonic at {i}: {y} < {prev}");
+            prev = y;
+        }
+    }
+
+    #[test]
+    fn scalar_eases_clamp_and_interpolate() {
+        let keys = AnimScalar::Keys(vec![
+            Key { t: 0.0, v: 0.0, ease: Some("ease_in".into()), ctrl: None },
+            Key { t: 1.0, v: 10.0, ease: None, ctrl: None },
+            Key { t: 2.0, v: 20.0, ease: None, ctrl: None },
+        ]);
+        assert_eq!(keys.eval(-1.0, 99.0), 0.0);
+        assert_eq!(keys.eval(3.0, 99.0), 20.0);
+        assert!((keys.eval(0.5, 99.0) - 2.5).abs() < 1e-5);
+        assert!((keys.eval(1.5, 99.0) - 15.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn vec_keys_and_constants() {
+        let v: AnimVec<2> = serde_json::from_str("[1.5, -2.0]").unwrap();
+        assert_eq!(v.eval(0.0, [0.0; 2]), [1.5, -2.0]);
+        let k: AnimVec<2> = serde_json::from_str(r#"[{"t":0,"v":[0,0]},{"t":2,"v":[4,8]}]"#).unwrap();
+        assert_eq!(k.eval(1.0, [9.0; 2]), [2.0, 4.0]);
+        assert_eq!(k.eval(-1.0, [9.0; 2]), [0.0, 0.0]);
+        assert_eq!(k.eval(5.0, [9.0; 2]), [4.0, 8.0]);
+    }
+
+    #[test]
+    fn nested_pos_array_is_rejected() {
+        // 旧版 unwrap_or_default 会静默吞掉这种笔误（scene_v12/v13 的 b_bg.pos）
+        let bad = r#"[[{"t":0,"v":[0,0]}]]"#;
+        assert!(serde_json::from_str::<AnimVec<2>>(bad).is_err());
+    }
+}

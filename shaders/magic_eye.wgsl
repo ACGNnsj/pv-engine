@@ -17,9 +17,11 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, }
         chroma = 0.004 * k * power;
         let ring = exp(-pow((dist - radius * 0.45) * 28.0, 2.0));
         ring_glow = ring * (0.8 + 1.4 * u.audio_bass) * power; }
-    let r = textureSampleLevel(t_src, s_linear, sample_uv + vec2<f32>(chroma, 0.0), 0.0).r;
-    let g = textureSampleLevel(t_src, s_linear, sample_uv, 0.0).g;
-    let b = textureSampleLevel(t_src, s_linear, sample_uv - vec2<f32>(chroma, 0.0), 0.0).b;
-    let a = textureSampleLevel(t_src, s_linear, sample_uv, 0.0).a;
+    let sr = textureSampleLevel(t_src, s_linear, sample_uv + vec2<f32>(chroma, 0.0), 0.0);
+    let sg = textureSampleLevel(t_src, s_linear, sample_uv, 0.0);
+    let sb = textureSampleLevel(t_src, s_linear, sample_uv - vec2<f32>(chroma, 0.0), 0.0);
+    let a = max(sg.a, max(sr.a, sb.a));
     let eye_color = vec3<f32>(2.4, 0.25, 0.45) * ring_glow;
-    return vec4<f32>(vec3<f32>(r, g, b) + eye_color * a, a); }
+    let glow_a = clamp(max(eye_color.r, max(eye_color.g, eye_color.b)), 0.0, 1.0);
+    let out_a = clamp(a + glow_a * (1.0 - a), 0.0, 1.0);
+    return vec4<f32>(vec3<f32>(sr.r, sg.g, sb.b) + eye_color, out_a); }

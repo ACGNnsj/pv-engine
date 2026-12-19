@@ -34,4 +34,6 @@ fn hash12(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7)
     let sand = vec3<f32>(0.80, 0.52, 0.16);
     let snow = vec3<f32>(0.58, 0.64, 0.76);
     let tint = mix(sand, snow, progress);
-    return vec4<f32>(c0.rgb + tint * grain * 0.85, c0.a); }
+    let ga = clamp(grain * 0.85, 0.0, 1.0);
+    let out_a = clamp(c0.a + ga * (1.0 - c0.a), 0.0, 1.0);
+    return vec4<f32>(c0.rgb + tint * ga, out_a); }

@@ -18,9 +18,10 @@ fn vnoise(p: vec2<f32>) -> f32 { let i = floor(p); let f = fract(p); let u = f *
     let cuv = clamp(in.uv + warp, vec2<f32>(0.0), vec2<f32>(1.0));
     let c1 = textureSampleLevel(t_src, s_linear, cuv, 0.0);
     let e = max(1.0 / max(rv.x, 1.0), 1.0 / max(rv.y, 1.0)) * 1.5;
-    let gx = textureSampleLevel(t_src, s_linear, clamp(in.uv + vec2<f32>(e, 0.0), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb - textureSampleLevel(t_src, s_linear, clamp(in.uv - vec2<f32>(e, 0.0), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
-    let gy = textureSampleLevel(t_src, s_linear, clamp(in.uv + vec2<f32>(0.0, e), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb - textureSampleLevel(t_src, s_linear, clamp(in.uv - vec2<f32>(0.0, e), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
-    let grad = clamp(length(gx) + length(gy), 0.0, 1.0);
+    let gx = textureSampleLevel(t_src, s_linear, clamp(in.uv + vec2<f32>(e, 0.0), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0)
+           - textureSampleLevel(t_src, s_linear, clamp(in.uv - vec2<f32>(e, 0.0), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0);
+    let gy = textureSampleLevel(t_src, s_linear, clamp(in.uv + vec2<f32>(0.0, e), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0)
+           - textureSampleLevel(t_src, s_linear, clamp(in.uv - vec2<f32>(0.0, e), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0);
+    let grad = clamp(length(gx.rgb) + length(gy.rgb) + abs(gx.a) + abs(gy.a), 0.0, 1.0);
     let edge = smoothstep(0.02, 0.35, grad);
-    let boiled = mix(c0.rgb, c1.rgb, clamp(edge * 1.6, 0.0, 1.0));
-    return vec4<f32>(boiled, c0.a); }
+    return mix(c0, c1, clamp(edge * 1.6, 0.0, 1.0)); }

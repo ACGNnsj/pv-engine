@@ -29,7 +29,11 @@ fn lin2srgb(c: vec3<f32>) -> vec3<f32> {
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     var c = textureSampleLevel(t_src, s_linear, in.uv, 0.0);
     if (u.transparent_out == 1u) {
-        c = vec4<f32>(c.rgb / max(c.a, 1e-5), c.a);
+        // 8-bit Alpha 量化后为 0 的像素不能再带反预乘的颜色，否则边缘残留亮色
+        if (c.a < 0.5 / 255.0) {
+            return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        }
+        c = vec4<f32>(c.rgb / c.a, c.a);
     }
     // Passthrough: sources are display-ready sRGB images; ACES darkened
     // the cream sky (254 -> ~204). Clamp only HDR post-fx overshoot.

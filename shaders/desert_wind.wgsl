@@ -45,8 +45,9 @@ fn fbm(p: vec2<f32>) -> f32 {
     let dust = smoothstep(0.46, 0.80, s1) * 0.6 + smoothstep(0.50, 0.86, s2) * 0.4;
     let ground = smoothstep(horizon - 0.04, horizon + 0.20, uv.y);
     let amt = clamp(dust * dust_s * ground, 0.0, 1.0);
+    let k = amt * 0.80;
     let dust_col = vec3<f32>(0.965, 0.875, 0.665);
-    c = vec4<f32>(mix(c.rgb, dust_col, amt * 0.80), c.a);
+    c = vec4<f32>(dust_col * k + c.rgb * (1.0 - k), k + c.a * (1.0 - k));
 
     // Sky: very slow haze drift, just enough that the flat cream is not dead.
     let haze = fbm(vec2<f32>(uv.x * asp * 1.4 - u.time * 0.045, uv.y * 1.1));
@@ -56,5 +57,5 @@ fn fbm(p: vec2<f32>) -> f32 {
     // Fine grain keeps the bitmap from looking printed on.
     // (No swizzle compound assignment: naga rejects `c.rgb *= x` here.)
     let g = h21(uv * res() + vec2<f32>(u.time * 37.0)) - 0.5;
-    c = vec4<f32>(c.rgb + g * 0.011, c.a);
+    c = vec4<f32>(max(c.rgb + g * 0.011 * c.a, vec3<f32>(0.0)), c.a);
     return c; }

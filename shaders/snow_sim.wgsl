@@ -31,7 +31,9 @@ fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (idx >= pu.count || idx >= arrayLength(&particles)) { return; }
 
     var p = particles[idx];
-    let sway = sin(pu.sim_time * 1.7 + p.phase) * 0.08 * p.depth;
+    // 相位随每步 dt 推进，而非读取绝对 sim_time：快进 N 步与顺序渲染 N 帧轨迹完全一致
+    p.phase += u.dt * 1.7;
+    let sway = sin(p.phase) * 0.08 * p.depth;
     let boost = 1.0 + u.audio_bass * 0.45 + u.beat_pulse * 0.35;
     p.pos.x += (p.vel.x + pu.wind_x * p.depth + sway) * u.dt * boost;
     p.pos.y += (p.vel.y + pu.wind_y * p.depth) * u.dt * boost;

@@ -87,12 +87,15 @@ pub fn analyze(path: Option<&str>, fps: f32, fft_size: usize, smoothing: f32, st
         let mut flux = 0.0f32;
         for k in b0..onset_hi {
             let mag = buf[k].norm();
-            let diff = (mag - prev_mag[k]).max(0.0);
-            let weight = if k < b1 { 1.5 } else { 1.0 };
-            flux += diff * weight;
+            if f > 0 {
+                let diff = (mag - prev_mag[k]).max(0.0);
+                let weight = if k < b1 { 1.5 } else { 1.0 };
+                flux += diff * weight;
+            }
             prev_mag[k] = mag;
         }
-        flux_raw.push(flux);
+        // 第 0 帧没有前一帧，prev_mag 全 0：它的和不是真实的帧间差值，会抬高压制片头的阈值
+        flux_raw.push(if f == 0 { 0.0 } else { flux });
     }
 
     let scales = [
@@ -135,4 +138,51 @@ pub fn analyze(path: Option<&str>, fps: f32, fft_size: usize, smoothing: f32, st
         });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_path_gives_zero_features() {
+        let out = analyze(None, 24.0, 2048, 0.75, 0.0, 12);
+        assert_eq!(out.len(), 12);
+        assert!(out.iter().all(|f| f.bass == 0.0 && f.mid == 0.0 && f.high == 0.0 && f.pulse == 0.0));
+    }
+
+    #[test]
+    fn missing_file_gives_zero_features() {
+        let out = analyze(Some("/nonexistent/pv-missing.wav"), 24.0, 256, 0.75, 0.0, 4);
+        assert_eq!(out.len(), 4);
+        assert!(out.iter().all(|f| f.pulse == 0.0));
+    }
+
+    #[test]
+    fn sine_wav_boundaries() {
+        let path = std::env::temp_dir().join("pv_audio_test_sine.wav");
+        let spec = hound::WavSpec { channels: 1, sample_rate: 48000, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+        let mut w = hound::WavWriter::create(&path, spec).unwrap();
+        let mut phase = 0.0f32;
+        for _ in 0..48000 {
+            w.write_sample((phase.sin() * 12000.0) as i16).unwrap();
+            phase += 2.0 * std::f32::consts::PI * 110.0 / 48000.0;
+        }
+        w.finalize().unwrap();
+        let out = analyze(Some(path.to_str().unwrap()), 24.0, 1024, 0.75, 0.0, 24);
+        let _ = std::fs::remove_file(&path);
+
+        assert_eq!(out.len(), 24);
+        // 第 0 帧没有前一帧，频谱通量必须为 0（曾被整帧频谱幅值和抬高压制片头卡点）
+        assert_eq!(out[0].pulse, 0.0);
+        assert!(out.iter().all(|f| f.pulse.is_finite() && (0.0..=1.0).contains(&f.pulse)));
+        assert!(out.iter().all(|f| f.bass.is_finite() && (0.0..=1.0).contains(&f.bass)));
+        let mean_bass = out.iter().map(|f| f.bass).sum::<f32>() / out.len() as f32;
+        assert!(mean_bass > 0.3, "110Hz 正弦应主要落在 bass 段, got {mean_bass}");
+    }
+
+    #[test]
+    fn percentile_of_empty_is_one() {
+        assert_eq!(percentile98(&[]), 1.0);
+    }
 }

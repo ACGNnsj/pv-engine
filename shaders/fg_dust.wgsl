@@ -35,6 +35,8 @@ fn fbm(p: vec2<f32>) -> f32 {
     let low = smoothstep(0.25, 0.95, uv.y);
     var veil = smoothstep(0.52, 0.95, a1) * 0.65 + smoothstep(0.55, 0.97, a2) * 0.35;
     veil = veil * strength * edge * (0.35 + 0.65 * low);
+    let k = clamp(veil, 0.0, 0.85);
     let dust = vec3<f32>(1.0, 0.965, 0.875);
-    let rgb = mix(c0.rgb, dust, clamp(veil, 0.0, 0.85));
-    return vec4<f32>(rgb, c0.a); }
+    let out_rgb = dust * k + c0.rgb * (1.0 - k);
+    let out_a = k + c0.a * (1.0 - k);
+    return vec4<f32>(out_rgb, out_a); }

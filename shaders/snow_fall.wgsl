@@ -19,7 +19,9 @@ fn hash12(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7)
             let d = length(f - cen);
             acc += smoothstep(r, r * 0.25, d) * (0.30 + lf * 0.22) * strength; } }
     let snow = clamp(acc, 0.0, 1.0);
-    let lum = dot(c0.rgb, vec3<f32>(0.299, 0.587, 0.114));
+    let straight = c0.rgb / max(c0.a, 1e-5);
+    let lum = dot(straight, vec3<f32>(0.299, 0.587, 0.114)) * step(1e-5, c0.a);
     let flake = mix(vec3<f32>(1.28, 1.34, 1.46), vec3<f32>(0.55, 0.63, 0.80), smoothstep(0.70, 0.95, lum));
-    let out_rgb = mix(c0.rgb, flake, snow);
-    return vec4<f32>(out_rgb, c0.a); }
+    let out_rgb = flake * snow + c0.rgb * (1.0 - snow);
+    let out_a = snow + c0.a * (1.0 - snow);
+    return vec4<f32>(out_rgb, out_a); }

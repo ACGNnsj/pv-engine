@@ -16,4 +16,6 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, }
     let pulse = 0.75 + 0.55 * u.beat_pulse + 0.25 * u.audio_bass;
     let glow = (core * 1.15 + halo * 0.35) * prm.w * pulse;
     let col = vec3<f32>(1.0, 0.84, 0.48) * glow;
-    return vec4<f32>(c0.rgb + col, c0.a); }
+    let glow_a = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
+    let out_a = clamp(c0.a + glow_a * (1.0 - c0.a), 0.0, 1.0);
+    return vec4<f32>(c0.rgb + col, out_a); }
