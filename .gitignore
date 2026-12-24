@@ -5,3 +5,11 @@ renders_*/
 *.mov
 *.bak*
 shaders/.dsh-ops-update-*.lock
+__pycache__/
+
+# Verity — machine-local state. Everything in .verity/ is ignored. The Standard
+# is held by the Verity service (verity standard pull writes it here), and the
+# knowledge graph under .verity/memory/ is rebuilt from it. Committing either
+# puts generated files in every diff and pull request.
+.verity/*
+.claude/settings.local.json

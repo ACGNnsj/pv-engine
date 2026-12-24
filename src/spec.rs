@@ -204,6 +204,8 @@ pub struct Layer {
     #[serde(default)]
     pub parallax: f32,
     pub pos: Option<AnimVec<2>>,
+    #[serde(default)]
+    pub clip: Option<AnimVec<4>>,
     pub scale: Option<AnimVec<2>>,
     pub rotation: Option<AnimScalar>,
     pub opacity: Option<AnimScalar>,
@@ -216,6 +218,9 @@ pub struct Layer {
 
 impl Layer {
     pub fn eval_pos(&self, t: f32) -> [f32; 2] { self.pos.as_ref().map_or([0.0, 0.0], |v| v.eval(t, [0.0, 0.0])) }
+    pub fn eval_clip(&self, t: f32) -> Option<[f32; 4]> {
+        self.clip.as_ref().map(|v| v.eval(t, [0.0, 0.0, 1.0, 1.0]))
+    }
     pub fn eval_scale(&self, t: f32) -> [f32; 2] { self.scale.as_ref().map_or([1.0, 1.0], |v| v.eval(t, [1.0, 1.0])) }
     pub fn eval_rotation(&self, t: f32) -> f32 { self.rotation.as_ref().map_or(0.0, |v| v.eval(t, 0.0)) }
     pub fn eval_opacity(&self, t: f32) -> f32 { self.opacity.as_ref().map_or(1.0, |v| v.eval(t, 1.0)) }
@@ -353,6 +358,21 @@ mod tests {
         let once: SequenceCfg = serde_json::from_str(r#"{"pattern":"f/{}.png","count":3,"fps":10,"loop_seq":false,"start":5}"#).unwrap();
         assert_eq!(once.format_index(5), "f/5.png");
         assert_eq!(once.frame_path(10.0), "f/7.png");
+    }
+
+    #[test]
+    fn layer_clip_evaluates_constant_and_keys() {
+        let layer: Layer = serde_json::from_str(r#"{"id":"split","clip":[0,0,0.495,1]}"#).unwrap();
+        assert_eq!(layer.eval_clip(10.0), Some([0.0, 0.0, 0.495, 1.0]));
+
+        let animated: Layer = serde_json::from_str(
+            r#"{"id":"curtain","clip":[{"t":0,"v":[0.5,0,0.5,1]},{"t":2,"v":[0,0,1,1]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(animated.eval_clip(1.0), Some([0.25, 0.0, 0.75, 1.0]));
+
+        let unclipped: Layer = serde_json::from_str(r#"{"id":"full"}"#).unwrap();
+        assert_eq!(unclipped.eval_clip(1.0), None);
     }
 
     #[test]
