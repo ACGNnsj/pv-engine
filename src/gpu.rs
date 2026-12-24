@@ -799,8 +799,23 @@ impl Engine {
         let canvas_aspect = self.canvas_aspect();
 
         // 1. 准备图层绘制列表 + 写入 staging
-        let mut layer_draws: Vec<(wgpu::RenderPipeline, Option<wgpu::RenderPipeline>, Option<String>, u32)> = Vec::with_capacity(shot.layers.len());
+        let mut layer_draws: Vec<(wgpu::RenderPipeline, Option<wgpu::RenderPipeline>, Option<String>, u32, Option<[u32; 4]>)> =
+            Vec::with_capacity(shot.layers.len());
         for layer in &shot.layers {
+            let scissor = if let Some(c) = layer.eval_clip(fu.shot_time) {
+                let x0 = (c[0].clamp(0.0, 1.0) * self.width as f32).round().min(self.width as f32) as u32;
+                let y0 = (c[1].clamp(0.0, 1.0) * self.height as f32).round().min(self.height as f32) as u32;
+                let x1 = (c[2].clamp(0.0, 1.0) * self.width as f32).round().min(self.width as f32) as u32;
+                let y1 = (c[3].clamp(0.0, 1.0) * self.height as f32).round().min(self.height as f32) as u32;
+                let w = x1.saturating_sub(x0);
+                let h = y1.saturating_sub(y0);
+                if w == 0 || h == 0 {
+                    continue;
+                }
+                Some([x0, y0, w, h])
+            } else {
+                None
+            };
             let shader = layer.shader.as_deref().unwrap_or("layer_blend.wgsl");
             let blend = BlendMode::from_str(&layer.blend);
             let pipeline = self.get_pipeline_with_blend(shader, blend)?;
@@ -826,7 +841,7 @@ impl Engine {
                 layer.eval_params(fu.shot_time),
             );
             let dyn_off = self.push_layer_uniform(&lu);
-            layer_draws.push((pipeline, coverage_pipeline, tex_key, dyn_off));
+            layer_draws.push((pipeline, coverage_pipeline, tex_key, dyn_off, scissor));
         }
 
         // 2. 准备后处理列表 + 写入 staging（bloom 走专用多级链）
@@ -874,11 +889,15 @@ impl Engine {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            for (pipeline, coverage_pipeline, tex_key, dyn_off) in &layer_draws {
+            for (pipeline, coverage_pipeline, tex_key, dyn_off, scissor) in &layer_draws {
                 let bg = match tex_key {
                     Some(k) => self.tex_bg_cache.get(k).unwrap(),
                     None => &self.blank_bg,
                 };
+                match scissor {
+                    Some([x, y, w, h]) => pass.set_scissor_rect(*x, *y, *w, *h),
+                    None => pass.set_scissor_rect(0, 0, self.width, self.height),
+                }
                 pass.set_pipeline(pipeline);
                 pass.set_bind_group(0, &self.frame_bg, &[]);
                 pass.set_bind_group(1, bg, &[*dyn_off]);
