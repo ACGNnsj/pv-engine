@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 from pv_builder import key, layer, render_text_png
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT = os.environ.get(
+    "PV_TEST_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+)
 
 
 class PvBuilderTests(unittest.TestCase):
@@ -31,6 +35,8 @@ class PvBuilderTests(unittest.TestCase):
         )
 
     def test_render_text_png_is_cached_and_supports_vertical_columns(self) -> None:
+        if not Path(FONT).exists():
+            self.skipTest("DejaVuSans font not available; set PV_TEST_FONT")
         with tempfile.TemporaryDirectory() as tmp:
             assets = Path(tmp)
             vertical = render_text_png(
@@ -68,6 +74,47 @@ class PvBuilderTests(unittest.TestCase):
                 self.assertGreater(v_img.height, v_img.width)
                 self.assertGreater(h_img.height, h_img.width // 2)
                 self.assertGreater(v_img.getchannel("A").getextrema()[1], 0)
+    def test_font_content_change_invalidates_cache(self) -> None:
+        if not Path(FONT).exists():
+            self.skipTest("DejaVuSans font not available; set PV_TEST_FONT")
+        with tempfile.TemporaryDirectory() as tmp:
+            assets = Path(tmp)
+            font_copy = assets / "font.ttf"
+            font_copy.write_bytes(Path(FONT).read_bytes())
+            first = render_text_png("A", assets, str(font_copy), font_size=24, pad=3)
+            font_data = bytearray(font_copy.read_bytes())
+            font_data[-1] ^= 1
+            font_copy.write_bytes(font_data)
+            changed = render_text_png("A", assets, str(font_copy), font_size=24, pad=3)
+
+            self.assertNotEqual(first, changed)
+
+    def test_vertical_descender_is_not_cropped(self) -> None:
+        if not Path(FONT).exists():
+            self.skipTest("DejaVuSans font not available; set PV_TEST_FONT")
+        with tempfile.TemporaryDirectory() as tmp:
+            assets = Path(tmp)
+            rendered = render_text_png(
+                "g", assets, FONT, font_size=48, vertical=True, pad=2
+            )
+            font = ImageFont.truetype(FONT, 48)
+            dummy = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+            box = dummy.textbbox((0, 0), "g", font=font)
+            with Image.open(assets / rendered) as img:
+                self.assertGreaterEqual(img.height, box[3] - box[1] + 4)
+
+    def test_failed_save_leaves_no_cache_file(self) -> None:
+        if not Path(FONT).exists():
+            self.skipTest("DejaVuSans font not available; set PV_TEST_FONT")
+        with tempfile.TemporaryDirectory() as tmp:
+            assets = Path(tmp)
+            with patch.object(Image.Image, "save", side_effect=OSError("write failed")):
+                with self.assertRaises(OSError):
+                    render_text_png("A", assets, FONT, font_size=24, pad=3)
+
+            cache_dir = assets / "_text"
+            self.assertEqual(list(cache_dir.glob("*.png")), [])
+            self.assertEqual(list(cache_dir.glob("*.tmp")), [])
 
 
 if __name__ == "__main__":

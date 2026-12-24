@@ -6,6 +6,8 @@ Install the text-rendering dependency once with ``pip install pillow``.
 from __future__ import annotations
 
 import hashlib
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -80,8 +82,9 @@ def render_text_png(
     the cached image. The returned path is relative to ``assets_dir``.
     """
 
+    font_digest = hashlib.sha256(Path(font_path).read_bytes()).hexdigest()
     sig = hashlib.sha1(
-        f"{text}|{font_path}|{font_size}|{color}|{vertical}|{line_spacing}|{pad}".encode()
+        f"{text}|{font_path}|{font_digest}|{font_size}|{color}|{vertical}|{line_spacing}|{pad}".encode()
     ).hexdigest()[:12]
     rel = f"_text/{sig}.png"
     out = Path(assets_dir) / rel
@@ -110,26 +113,55 @@ def render_text_png(
     else:
         # Split on newlines into columns, laid out from right to left.
         cols = text.splitlines() or [""]
-        col_widths = []
-        for col in cols:
-            widths = [dummy.textlength(ch, font=font) for ch in col]
-            col_widths.append(max(widths) if widths else font_size)
-        advances = []
-        for index, col_width in enumerate(col_widths):
-            advance = col_width + (line_spacing if index < len(col_widths) - 1 else 0)
-            advances.append(advance)
-        width = int(sum(advances) + pad * 2 + 0.999)
         row_height = font_size + 4
-        max_chars = max((len(col) for col in cols), default=1)
-        height = max_chars * row_height + pad * 2
+        glyph_boxes: list[tuple[int, int, int, int, int, int]] = []
+        col_bounds: list[tuple[float, float]] = []
+        for col_index, col in enumerate(cols):
+            bounds: list[tuple[float, float, float, float]] = []
+            for row, ch in enumerate(col):
+                box = dummy.textbbox((0, row * row_height), ch, font=font)
+                bounds.append(box)
+                glyph_boxes.append((col_index, row, box[0], box[1], box[2], box[3]))
+            if bounds:
+                col_bounds.append(
+                    (min(box[0] for box in bounds), max(box[2] for box in bounds))
+                )
+            else:
+                col_bounds.append((0.0, float(font_size)))
+
+        ink_top = min((box[3] for box in glyph_boxes), default=0.0)
+        ink_bottom = max((box[5] for box in glyph_boxes), default=0.0)
+        content_width = sum(right - left for left, right in col_bounds) + line_spacing * max(
+            len(cols) - 1, 0
+        )
+        width = int(content_width + pad * 2 + 0.999)
+        height = int(ink_bottom - ink_top + pad * 2 + 0.999)
         img = Image.new("RGBA", (max(width, 2), max(height, 2)), (0, 0, 0, 0))
         draw = ImageDraw.Draw(img)
-        x = width - pad
-        for col, advance in zip(cols, advances):
-            for row, ch in enumerate(col):
-                char_width = dummy.textlength(ch, font=font)
-                draw.text((x - char_width, pad + row * row_height), ch, font=font, fill=color)
-            x -= advance
 
-    img.save(out)
+        column_origins: list[float] = []
+        cursor = float(width - pad)
+        for left, right in col_bounds:
+            cursor -= right - left
+            column_origins.append(cursor - left)
+            cursor -= line_spacing
+
+        for col_index, row, left, top, _right, _bottom in glyph_boxes:
+            ch = cols[col_index][row]
+            origin_x = column_origins[col_index]
+            origin_y = pad - ink_top
+            draw.text((origin_x, origin_y + row * row_height), ch, font=font, fill=color)
+
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=out.parent, prefix=f".{out.stem}.", suffix=".tmp", delete=False
+        ) as tmp:
+            tmp_path = Path(tmp.name)
+        img.save(tmp_path, format="PNG")
+        os.replace(tmp_path, out)
+    except BaseException:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+        raise
     return rel

@@ -109,7 +109,7 @@ python3 -m unittest discover -s scripts -t scripts -v
 
 `render_text_png(...)` 会按文字、字体、字号、颜色、方向、行距与 padding 生成哈希文件名，缓存于 `<assets-dir>/_text/`。
 
-`layer_circle_mask.wgsl` 的参数为 `[center_x, center_y, radius, feather]`；半径按画布高度计算，非正参数使用默认值，半径小于羽化时保持中心可见。
+`layer_circle_mask.wgsl` 的参数为 `[center_x, center_y, radius, feather]`；半径按画布高度计算，负圆心或非正半径/羽化使用默认值，半径小于羽化时保持中心可见。
 
 ## 测试
 

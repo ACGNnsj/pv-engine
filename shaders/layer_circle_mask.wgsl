@@ -26,8 +26,8 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, }
     let r_xy = res();
     let aspect = r_xy.x / max(r_xy.y, 1.0);
     let suv = in.pos.xy / max(r_xy, vec2<f32>(1.0));
-    let cx = select(layer.p0, 0.5, layer.p0 <= 0.0);
-    let cy = select(layer.p1, 0.5, layer.p1 <= 0.0);
+    let cx = select(layer.p0, 0.5, layer.p0 < 0.0);
+    let cy = select(layer.p1, 0.5, layer.p1 < 0.0);
     let radius = select(layer.p2, 0.35, layer.p2 <= 0.0);
     let feather = max(select(layer.p3, 0.005, layer.p3 <= 0.0), 1e-4);
     let d = length(vec2<f32>((suv.x - cx) * aspect, suv.y - cy));
