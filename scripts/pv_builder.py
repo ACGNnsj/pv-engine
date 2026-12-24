@@ -83,7 +83,7 @@ def render_text_png(
     """
 
     font_digest = hashlib.sha256(Path(font_path).read_bytes()).hexdigest()
-    sig = hashlib.sha1(
+    sig = hashlib.sha256(
         f"{text}|{font_path}|{font_digest}|{font_size}|{color}|{vertical}|{line_spacing}|{pad}".encode()
     ).hexdigest()[:12]
     rel = f"_text/{sig}.png"
