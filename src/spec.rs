@@ -224,7 +224,13 @@ impl Layer {
     pub fn eval_scale(&self, t: f32) -> [f32; 2] { self.scale.as_ref().map_or([1.0, 1.0], |v| v.eval(t, [1.0, 1.0])) }
     pub fn eval_rotation(&self, t: f32) -> f32 { self.rotation.as_ref().map_or(0.0, |v| v.eval(t, 0.0)) }
     pub fn eval_opacity(&self, t: f32) -> f32 { self.opacity.as_ref().map_or(1.0, |v| v.eval(t, 1.0)) }
-    pub fn eval_params(&self, t: f32) -> [f32; 4] { self.params.as_ref().map_or([0.0; 4], |v| v.eval(t, [0.0; 4])) }
+    pub fn eval_params(&self, t: f32) -> [f32; 4] {
+        if matches!(self.shader.as_deref(), Some("layer_circle_mask" | "layer_circle_mask.wgsl")) {
+            let default = [-1.0, -1.0, 0.0, 0.0];
+            return self.params.as_ref().map_or(default, |v| v.eval(t, default));
+        }
+        self.params.as_ref().map_or([0.0; 4], |v| v.eval(t, [0.0; 4]))
+    }
 }
 
 fn d_wind() -> [f32; 2] { [0.0, 0.0] }
@@ -373,6 +379,21 @@ mod tests {
 
         let unclipped: Layer = serde_json::from_str(r#"{"id":"full"}"#).unwrap();
         assert_eq!(unclipped.eval_clip(1.0), None);
+    }
+
+    #[test]
+    fn circle_mask_default_params_use_negative_center_sentinel() {
+        let omitted: Layer = serde_json::from_str(r#"{"id":"moon","shader":"layer_circle_mask.wgsl"}"#).unwrap();
+        assert_eq!(omitted.eval_params(0.0), [-1.0, -1.0, 0.0, 0.0]);
+
+        let edge_center: Layer = serde_json::from_str(
+            r#"{"id":"edge","shader":"layer_circle_mask.wgsl","params":[0,0,0.25,0.01]}"#,
+        )
+        .unwrap();
+        assert_eq!(edge_center.eval_params(0.0), [0.0, 0.0, 0.25, 0.01]);
+
+        let other: Layer = serde_json::from_str(r#"{"id":"plain","shader":"layer_blend.wgsl"}"#).unwrap();
+        assert_eq!(other.eval_params(0.0), [0.0; 4]);
     }
 
     #[test]
